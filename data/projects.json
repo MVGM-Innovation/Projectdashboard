@@ -186,7 +186,7 @@
   {
    "id": "p_mxokaywayvfx3g",
    "name": "Automatiseringen relaties & overnames",
-   "code": "P-Automatiseringen rela&over",
+   "code": "VVE-Automatiseringen rela&over",
    "client": "MVGM VvE",
    "description": "",
    "status": "onhold",
@@ -204,7 +204,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:32:00.044Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:32:00.044Z"
+   "updatedAt": "2026-12-15T11:00:54.361Z",
+   "updatedBy": "qpmvgm"
   },
   {
    "id": "p_mxokced5td94vi",

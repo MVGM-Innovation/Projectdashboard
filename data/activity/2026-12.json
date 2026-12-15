@@ -244,6 +244,17 @@
    "fields": [
     "code"
    ]
+  },
+  {
+   "id": "ev_mxolc5i1zn165u",
+   "ts": "2026-12-15T11:00:54.361Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxokaywayvfx3g",
+   "name": "Automatiseringen relaties & overnames",
+   "fields": [
+    "code"
+   ]
   }
  ]
 }

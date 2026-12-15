@@ -39,6 +39,57 @@
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T09:48:05.052Z",
    "updatedBy": "qpmvgm"
+  },
+  {
+   "id": "p_mxojmmdyckh13v",
+   "name": "KTV-enquetes",
+   "code": "P-KTVEnquêtes",
+   "client": "MVGM VvE",
+   "description": "Het automatisch laten uitsturen van de Enquêtes.",
+   "status": "actief",
+   "color": "#2e8b57",
+   "owner": "qpmvgm",
+   "members": [
+    "qpmvgm"
+   ],
+   "startDate": "2026-10-01",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [
+    {
+     "id": "ph_mxojkrz9gas5dx",
+     "name": "Uitzoeken",
+     "start": "2026-10-01",
+     "end": "2026-10-31",
+     "budgetHours": 36
+    },
+    {
+     "id": "ph_mxojl5p952i8jh",
+     "name": "Activatie",
+     "start": "2026-11-01",
+     "end": "2026-12-15",
+     "budgetHours": 10
+    },
+    {
+     "id": "ph_mxojlf2cjlrgo9",
+     "name": "Refine",
+     "start": "2026-12-16",
+     "end": "2027-01-22",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mxojlploq2o4uw",
+     "name": "Deploy",
+     "start": "2027-01-23",
+     "end": "2027-02-15",
+     "budgetHours": null
+    }
+   ],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:13:04.055Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:13:04.055Z"
   }
  ]
 }

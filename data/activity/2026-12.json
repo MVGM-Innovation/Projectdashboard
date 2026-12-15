@@ -39,6 +39,17 @@
    "type": "project.create",
    "projectId": "p_mxojmmdyckh13v",
    "name": "KTV-enquetes"
+  },
+  {
+   "id": "ev_mxojo6x5tl09vd",
+   "ts": "2026-12-15T10:14:16.840Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxojmmdyckh13v",
+   "entryId": "e_mxojo6k9c40vhi",
+   "minutes": 405,
+   "description": "Uitgezocht hoe het werkt en of het nog loopt",
+   "source": "handmatig"
   }
  ]
 }

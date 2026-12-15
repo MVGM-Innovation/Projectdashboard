@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "entries": [
+  {
+   "id": "e_mxotackwxefvrh",
+   "source": "handmatig",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": null,
+   "workType": "Overleg",
+   "description": "Overleg wat we eventueel met MS Planner kunnen",
+   "start": "2026-12-03T08:00:00.000Z",
+   "end": "2026-12-03T08:20:00.000Z",
+   "minutes": 20,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T14:43:27.630Z"
+  }
+ ]
+}

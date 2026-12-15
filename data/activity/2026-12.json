@@ -266,6 +266,17 @@
    "minutes": 120,
    "description": "Analyse gedaan wat we kunnen gebruiken",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxotacy75khzxb",
+   "ts": "2026-12-15T14:43:27.630Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxotackwxefvrh",
+   "minutes": 20,
+   "description": "Overleg wat we eventueel met MS Planner kunnen",
+   "source": "handmatig"
   }
  ]
 }

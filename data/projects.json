@@ -208,7 +208,7 @@
   {
    "id": "p_mxokced5td94vi",
    "name": "Operations Dashboard",
-   "code": "P-OperationsDashboard",
+   "code": "VVE-OperationsDashboard",
    "client": "MVGM VvE",
    "description": "",
    "status": "actief",
@@ -226,7 +226,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:33:06.678Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:33:06.678Z"
+   "updatedAt": "2026-12-15T11:00:05.461Z",
+   "updatedBy": "qpmvgm"
   },
   {
    "id": "p_mxol4c0v117bmz",

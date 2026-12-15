@@ -211,6 +211,17 @@
    "type": "project.create",
    "projectId": "p_mxolagwrhm2yf8",
    "name": "ProjectPlanning Innovatie Team"
+  },
+  {
+   "id": "ev_mxolb3rpjn54br",
+   "ts": "2026-12-15T11:00:05.461Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxokced5td94vi",
+   "name": "Operations Dashboard",
+   "fields": [
+    "code"
+   ]
   }
  ]
 }

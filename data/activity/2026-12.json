@@ -143,6 +143,17 @@
    "type": "project.create",
    "projectId": "p_mxokced5td94vi",
    "name": "Operations Dashboard"
+  },
+  {
+   "id": "ev_mxokl7nmitatlp",
+   "ts": "2026-12-15T10:39:57.442Z",
+   "user": "qpmvgm",
+   "type": "settings.update",
+   "fields": [
+    "teamName",
+    "weekHours",
+    "workTypes"
+   ]
   }
  ]
 }

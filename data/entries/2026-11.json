@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "entries": [
+  {
+   "id": "e_mxojsprfchjusm",
+   "source": "handmatig",
+   "projectId": "p_mxojmmdyckh13v",
+   "phaseId": "ph_mxojlf2cjlrgo9",
+   "workType": "Analyse",
+   "description": "Er moet weer uitgezocht worden hoe de mail worden gestuurd en wanneer. \n\nOok zien we dat triggers niet meer kloppen. Ook mensen die al een langere tijd niet meer bestuurslid zijn krijgen mails.",
+   "start": "2026-11-02T08:00:00.000Z",
+   "end": "2026-11-02T11:00:00.000Z",
+   "minutes": 180,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T10:17:48.359Z"
+  }
+ ]
+}

@@ -72,6 +72,17 @@
    "minutes": 60,
    "description": "Verdel laten uitzoeken waarom de mails niet meer doorkomen. \nVerdel heeft dit probleem opgelost.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxojsq4otczfrx",
+   "ts": "2026-12-15T10:17:48.359Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxojmmdyckh13v",
+   "entryId": "e_mxojsprfchjusm",
+   "minutes": 180,
+   "description": "Er moet weer uitgezocht worden hoe de mail worden gestuurd en wanneer. \n\nOok zien we dat triggers niet meer kloppen. Ook mensen die al een langere tijd niet meer bestuurslid zijn krijgen mails.",
+   "source": "handmatig"
   }
  ]
 }

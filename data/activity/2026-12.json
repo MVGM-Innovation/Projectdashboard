@@ -19,6 +19,18 @@
    "type": "project.create",
    "projectId": "p_mxoinm1xyzyz3r",
    "name": "VvE Manager"
+  },
+  {
+   "id": "ev_mxoiqi4d1hp3fs",
+   "ts": "2026-12-15T09:48:05.052Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager",
+   "fields": [
+    "teamleden",
+    "fasering"
+   ]
   }
  ]
 }

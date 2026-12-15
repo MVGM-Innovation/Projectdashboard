@@ -11,18 +11,34 @@
    "color": "#c99a2e",
    "owner": "qpmvgm",
    "members": [
-    "qpmvgm",
-    "LTMVGM"
+    "LTMVGM",
+    "qpmvgm"
    ],
    "startDate": "2026-10-01",
    "endDate": "2027-09-01",
    "budgetHours": null,
-   "phases": [],
+   "phases": [
+    {
+     "id": "ph_mxoioecyg29a5a",
+     "name": "Conceptplan uitwerken",
+     "start": "2026-10-01",
+     "end": "2026-10-31",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mxoipzs33p4epy",
+     "name": "Functioneel Ontwerp",
+     "start": "2026-11-01",
+     "end": "2027-01-01",
+     "budgetHours": null
+    }
+   ],
    "milestones": [],
    "archived": false,
    "createdAt": "2026-12-15T09:45:50.654Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T09:45:50.654Z"
+   "updatedAt": "2026-12-15T09:48:05.052Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

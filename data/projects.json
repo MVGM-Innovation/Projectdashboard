@@ -179,6 +179,29 @@
    "createdAt": "2026-12-15T10:31:02.436Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:31:02.436Z"
+  },
+  {
+   "id": "p_mxokaywayvfx3g",
+   "name": "Automatiseringen relaties & overnames",
+   "code": "P-Automatiseringen rela&over",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "onhold",
+   "color": "#3b6fc4",
+   "owner": "nvmvgm",
+   "members": [
+    "nvmvgm",
+    "qpmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:32:00.044Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:32:00.044Z"
   }
  ]
 }

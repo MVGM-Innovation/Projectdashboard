@@ -127,6 +127,14 @@
    "type": "project.create",
    "projectId": "p_mxok9qhn87gkuk",
    "name": "Relatiebestand"
+  },
+  {
+   "id": "ev_mxokazalxpoiyo",
+   "ts": "2026-12-15T10:32:00.044Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxokaywayvfx3g",
+   "name": "Automatiseringen relaties & overnames"
   }
  ]
 }

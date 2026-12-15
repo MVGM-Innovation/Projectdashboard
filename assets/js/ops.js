@@ -1,0 +1,243 @@
+// Alle wijzigingen op de data. Elke functie geeft { message, mutate } terug;
+// store.save() maakt daar precies één commit van (met automatische conflict-afhandeling).
+
+import { state, DATA_FILES, personName } from './store.js';
+import { uid, monthKey, fmtDuration, clone } from './util.js';
+
+function tx(files, user, now) {
+  const changes = {};
+  const get = (path, def) => (files[path] !== undefined ? files[path] : clone(def));
+  const put = (path, obj) => { files[path] = obj; changes[path] = obj; };
+  const event = (ev) => {
+    const path = `data/activity/${monthKey(now)}.json`;
+    const f = get(path, { schema: 1, events: [] });
+    f.events.push({ id: uid('ev_'), ts: now.toISOString(), user: user.login, ...ev });
+    put(path, f);
+  };
+  const ensureMember = () => {
+    const f = get(DATA_FILES.team, { schema: 1, members: {} });
+    const m = f.members[user.login];
+    if (!m) {
+      f.members[user.login] = { name: user.name || user.login, since: now.toISOString() };
+      put(DATA_FILES.team, f);
+    }
+  };
+  const projects = () => get(DATA_FILES.projects, { schema: 1, projects: [] });
+  const findProject = (f, id) => {
+    const p = f.projects.find((x) => x.id === id);
+    if (!p) throw new Error('Dit project bestaat niet meer (mogelijk net verwijderd door een collega).');
+    return p;
+  };
+  const findEntry = (id) => {
+    for (const [path, f] of Object.entries(files)) {
+      if (!path.startsWith('data/entries/')) continue;
+      const i = (f.entries || []).findIndex((e) => e.id === id);
+      if (i >= 0) return { path, file: f, index: i, entry: f.entries[i] };
+    }
+    throw new Error('Deze registratie bestaat niet meer (mogelijk net verwijderd).');
+  };
+  const addEntryTo = (entry) => {
+    const path = `data/entries/${monthKey(entry.start)}.json`;
+    const f = get(path, { schema: 1, entries: [] });
+    f.entries.push(entry);
+    put(path, f);
+  };
+  return { changes, get, put, event, ensureMember, projects, findProject, findEntry, addEntryTo };
+}
+
+function op(message, fn) {
+  return {
+    message,
+    mutate: (files) => {
+      const user = state.user;
+      const now = new Date();
+      const t = tx(files, user, now);
+      t.ensureMember();
+      fn(t, now, user);
+      return t.changes;
+    },
+  };
+}
+
+const short = (s, n = 72) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+const pname = (id) => state.db.projectById.get(id)?.name || 'project';
+
+/* ---------- Projecten ---------- */
+const FIELD_LABELS = {
+  name: 'naam', code: 'code', client: 'opdrachtgever', description: 'omschrijving', color: 'kleur', status: 'status',
+  owner: 'projectleider', members: 'teamleden', startDate: 'startdatum', endDate: 'deadline', budgetHours: 'urenbudget',
+  phases: 'fasering', milestones: 'mijlpalen', archived: 'archief',
+};
+
+export function createProject(data) {
+  const id = uid('p_');
+  const o = op(`📁 Project aangemaakt: ${short(data.name)}`, (t, now, user) => {
+    const f = t.projects();
+    f.projects.push({ id, ...data, createdAt: now.toISOString(), createdBy: user.login, updatedAt: now.toISOString() });
+    t.put(DATA_FILES.projects, f);
+    t.event({ type: 'project.create', projectId: id, name: data.name });
+  });
+  return { ...o, id };
+}
+
+export function updateProject(id, patch) {
+  return op(`✏️ Project bijgewerkt: ${short(pname(id))}`, (t, now, user) => {
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    const changed = Object.keys(patch).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(patch[k]));
+    if (!changed.length) return;
+    const before = { status: p.status };
+    Object.assign(p, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+    t.put(DATA_FILES.projects, f);
+    if (changed.includes('status')) t.event({ type: 'project.status', projectId: id, name: p.name, from: before.status, to: p.status });
+    const rest = changed.filter((k) => k !== 'status');
+    if (rest.length) t.event({ type: 'project.update', projectId: id, name: p.name, fields: rest.map((k) => FIELD_LABELS[k] || k) });
+  });
+}
+
+export function setArchived(id, archived) {
+  return op(`${archived ? '🗄️ Project gearchiveerd' : '♻️ Project teruggezet'}: ${short(pname(id))}`, (t, now, user) => {
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    p.archived = archived;
+    p.updatedAt = now.toISOString();
+    p.updatedBy = user.login;
+    t.put(DATA_FILES.projects, f);
+    t.event({ type: archived ? 'project.archive' : 'project.unarchive', projectId: id, name: p.name });
+  });
+}
+
+export function deleteProject(id) {
+  return op(`🗑️ Project verwijderd: ${short(pname(id))}`, (t) => {
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    for (const [path, ef] of Object.entries(state.files)) {
+      if (path.startsWith('data/entries/') && (ef.entries || []).some((e) => e.projectId === id)) {
+        throw new Error('Dit project heeft al geregistreerde uren. Archiveer het in plaats van verwijderen.');
+      }
+    }
+    f.projects = f.projects.filter((x) => x.id !== id);
+    t.put(DATA_FILES.projects, f);
+    t.event({ type: 'project.delete', projectId: id, name: p.name });
+  });
+}
+
+export function toggleMilestone(projectId, milestoneId) {
+  return op(`🏁 Mijlpaal bijgewerkt: ${short(pname(projectId))}`, (t, now) => {
+    const f = t.projects();
+    const p = t.findProject(f, projectId);
+    const m = (p.milestones || []).find((x) => x.id === milestoneId);
+    if (!m) return;
+    m.done = !m.done;
+    m.doneAt = m.done ? now.toISOString() : null;
+    p.updatedAt = now.toISOString();
+    t.put(DATA_FILES.projects, f);
+    if (m.done) t.event({ type: 'milestone.done', projectId, name: p.name, milestone: m.name });
+  });
+}
+
+/* ---------- Timer ---------- */
+export function startTimer(timer) {
+  return op(`▶️ Timer gestart: ${short(pname(timer.projectId))}`, (t, now, user) => {
+    const f = t.get(DATA_FILES.live, { schema: 1, timers: {} });
+    f.timers[user.login] = { ...timer, name: user.name || user.login };
+    t.put(DATA_FILES.live, f);
+  });
+}
+
+export function updateLiveTimer(patch) {
+  return op('⏱️ Lopende timer bijgewerkt', (t, now, user) => {
+    const f = t.get(DATA_FILES.live, { schema: 1, timers: {} });
+    if (!f.timers[user.login]) return;
+    f.timers[user.login] = { ...f.timers[user.login], ...patch };
+    t.put(DATA_FILES.live, f);
+  });
+}
+
+export function discardTimer() {
+  return op('⏹️ Timer verworpen', (t, now, user) => {
+    const f = t.get(DATA_FILES.live, { schema: 1, timers: {} });
+    if (!f.timers[user.login]) return;
+    delete f.timers[user.login];
+    t.put(DATA_FILES.live, f);
+  });
+}
+
+function entryMessage(entry) {
+  return `⏱️ ${fmtDuration(entry.minutes)} op ${short(pname(entry.projectId), 40)}: ${short(entry.description, 60)}`;
+}
+
+/** Stopt de lopende timer en legt de tijd vast in één commit. */
+export function stopTimer(entryData, { expectLiveStartedAt = null } = {}) {
+  const entry = { id: uid('e_'), source: 'timer', ...entryData };
+  return op(entryMessage(entry), (t, now, user) => {
+    const live = t.get(DATA_FILES.live, { schema: 1, timers: {} });
+    if (expectLiveStartedAt && live.timers[user.login] && live.timers[user.login].startedAt !== expectLiveStartedAt) {
+      throw new Error('Je timer is intussen op een ander apparaat aangepast. Ververs de pagina en probeer opnieuw.');
+    }
+    if (live.timers[user.login]) { delete live.timers[user.login]; t.put(DATA_FILES.live, live); }
+    const full = { ...entry, user: user.login, createdAt: now.toISOString() };
+    t.addEntryTo(full);
+    t.event({ type: 'entry.add', projectId: full.projectId, entryId: full.id, minutes: full.minutes, description: full.description, source: 'timer' });
+  });
+}
+
+/* ---------- Urenregistraties ---------- */
+export function addEntry(entryData) {
+  const entry = { id: uid('e_'), source: 'handmatig', ...entryData };
+  return op(entryMessage(entry), (t, now, user) => {
+    const full = { ...entry, user: user.login, createdAt: now.toISOString() };
+    t.addEntryTo(full);
+    t.event({ type: 'entry.add', projectId: full.projectId, entryId: full.id, minutes: full.minutes, description: full.description, source: 'handmatig' });
+  });
+}
+
+export function updateEntry(id, patch) {
+  const cur = state.db.entries.find((e) => e.id === id);
+  return op(`✏️ Uren aangepast: ${short(cur?.description || '', 60)}`, (t, now, user) => {
+    const found = t.findEntry(id);
+    if (found.entry.user !== user.login) throw new Error('Je kunt alleen je eigen uren aanpassen.');
+    const updated = { ...found.entry, ...patch, updatedAt: now.toISOString() };
+    const newPath = `data/entries/${monthKey(updated.start)}.json`;
+    if (newPath === found.path) {
+      found.file.entries[found.index] = updated;
+      t.put(found.path, found.file);
+    } else {
+      found.file.entries.splice(found.index, 1);
+      t.put(found.path, found.file);
+      t.addEntryTo(updated);
+    }
+    t.event({ type: 'entry.edit', projectId: updated.projectId, entryId: id, minutes: updated.minutes, description: updated.description, prevMinutes: found.entry.minutes });
+  });
+}
+
+export function deleteEntry(id) {
+  const cur = state.db.entries.find((e) => e.id === id);
+  return op(`🗑️ Uren verwijderd: ${cur ? `${fmtDuration(cur.minutes)} op ${short(pname(cur.projectId), 40)}` : id}`, (t, now, user) => {
+    const found = t.findEntry(id);
+    if (found.entry.user !== user.login) throw new Error('Je kunt alleen je eigen uren verwijderen.');
+    found.file.entries.splice(found.index, 1);
+    t.put(found.path, found.file);
+    t.event({ type: 'entry.delete', projectId: found.entry.projectId, minutes: found.entry.minutes, description: found.entry.description });
+  });
+}
+
+/* ---------- Instellingen ---------- */
+export function saveSettings(patch) {
+  return op('⚙️ Instellingen bijgewerkt', (t) => {
+    const f = t.get(DATA_FILES.settings, { schema: 1 });
+    Object.assign(f, patch);
+    t.put(DATA_FILES.settings, f);
+    t.event({ type: 'settings.update', fields: Object.keys(patch) });
+  });
+}
+
+export function renameMember(login, name) {
+  return op(`👤 Naam bijgewerkt: ${login}`, (t) => {
+    const f = t.get(DATA_FILES.team, { schema: 1, members: {} });
+    f.members[login] = { ...(f.members[login] || {}), name };
+    t.put(DATA_FILES.team, f);
+  });
+}
+
+export { personName };

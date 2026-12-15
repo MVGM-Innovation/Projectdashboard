@@ -1,0 +1,247 @@
+// Opstarten, routering, app-layout en globale acties.
+
+import {
+  state, CONFIG, subscribe, setRenderer, connect, loadSession, saveSession, startPolling, syncNow, disconnect, isDemo, personName, projectById,
+} from './store.js';
+import { esc, fmtElapsed, timeAgo } from './util.js';
+import { icon, avatar, toast, initTooltip, anyModalOpen } from './ui.js';
+import { mountCharts, tableToggleHandler } from './charts.js';
+import { myTimer, elapsedMs, startTimerFlow, stopTimerFlow, openEntryModal } from './timer.js';
+
+import dashboard from './views/dashboard.js';
+import hours from './views/hours.js';
+import projects from './views/projects.js';
+import project from './views/project.js';
+import planning from './views/planning.js';
+import activity from './views/activity.js';
+import reports from './views/reports.js';
+import settings from './views/settings.js';
+import { renderLogin, renderInit, loginActions } from './views/login.js';
+
+const ROUTES = [
+  { re: /^\/?$/, view: dashboard, nav: 'dashboard' },
+  { re: /^\/uren$/, view: hours, nav: 'uren' },
+  { re: /^\/projecten$/, view: projects, nav: 'projecten' },
+  { re: /^\/project\/([^/]+)$/, view: project, nav: 'projecten' },
+  { re: /^\/planning$/, view: planning, nav: 'planning' },
+  { re: /^\/activiteit$/, view: activity, nav: 'activiteit' },
+  { re: /^\/rapportages$/, view: reports, nav: 'rapportages' },
+  { re: /^\/instellingen$/, view: settings, nav: 'instellingen' },
+];
+
+const NAV = [
+  { key: 'dashboard', href: '#/', label: 'Dashboard', icon: 'dashboard' },
+  { key: 'uren', href: '#/uren', label: 'Mijn uren', icon: 'clock' },
+  { key: 'projecten', href: '#/projecten', label: 'Projecten', icon: 'folder' },
+  { key: 'planning', href: '#/planning', label: 'Planning', icon: 'gantt' },
+  { key: 'activiteit', href: '#/activiteit', label: 'Activiteit', icon: 'activity' },
+  { key: 'rapportages', href: '#/rapportages', label: 'Rapportages', icon: 'report' },
+  { key: 'instellingen', href: '#/instellingen', label: 'Instellingen', icon: 'settings' },
+];
+
+/* ---------- Acties (event delegation) ---------- */
+const actions = {
+  ...loginActions,
+  'timer:start': (el) => startTimerFlow({ projectId: el.dataset.project, phaseId: el.dataset.phase || undefined }),
+  'timer:stop': () => stopTimerFlow(),
+  'entry:new': (el) => openEntryModal(null, { projectId: el.dataset.project || '', date: el.dataset.date || '' }),
+  'entry:edit': (el) => { const e = state.db.entries.find((x) => x.id === el.dataset.id); if (e) openEntryModal(e); },
+  'chart:table': (el) => tableToggleHandler(el),
+  'nav:toggle': () => document.body.classList.toggle('nav-open'),
+  'sync:now': async () => { await syncNow({ quiet: false }); toast('Bijgewerkt met de laatste wijzigingen', 'success', { timeout: 1800 }); },
+  'app:logout': () => { disconnect(); location.hash = '#/'; render(); },
+};
+for (const r of ROUTES) Object.assign(actions, r.view.actions || {});
+
+function handle(type) {
+  return (ev) => {
+    const attr = type === 'click' ? 'data-action' : `data-on-${type}`;
+    const el = ev.target.closest?.(`[${attr}]`);
+    if (!el) return;
+    const name = el.getAttribute(attr);
+    const fn = actions[name];
+    if (!fn) return;
+    if (type === 'click' && (el.tagName === 'A' || el.tagName === 'BUTTON')) ev.preventDefault();
+    Promise.resolve(fn(el, ev)).catch((e) => { console.error(e); toast(e.message || String(e), 'error'); });
+  };
+}
+document.addEventListener('click', handle('click'));
+document.addEventListener('change', handle('change'));
+document.addEventListener('input', handle('input'));
+document.addEventListener('submit', (ev) => {
+  const el = ev.target.closest('[data-on-submit]');
+  if (!el) return;
+  ev.preventDefault();
+  const fn = actions[el.getAttribute('data-on-submit')];
+  if (fn) Promise.resolve(fn(el, ev)).catch((e) => toast(e.message || String(e), 'error'));
+});
+
+/* ---------- Routering & rendering ---------- */
+function currentRoute() {
+  const path = (location.hash || '#/').slice(1).split('?')[0] || '/';
+  for (const r of ROUTES) {
+    const m = path.match(r.re);
+    if (m) return { ...r, params: m.slice(1).map(decodeURIComponent) };
+  }
+  return { ...ROUTES[0], params: [] };
+}
+
+function brandHtml() {
+  const logo = CONFIG.logo ? `<img class="brand-logo" src="${esc(CONFIG.logo)}" alt="${esc(CONFIG.orgName)}">` : `<span class="brand-org">${esc(CONFIG.orgName)}</span>`;
+  return `<a class="brand" href="#/">${logo}<span class="brand-sep"></span><span class="brand-app">${esc(CONFIG.appName)}</span></a>`;
+}
+
+function shellHtml() {
+  const repo = state.backend?.kind === 'github' ? `${state.backend.owner}/${state.backend.repo}` : null;
+  return `<div class="shell">
+    <aside class="sidebar">
+      ${brandHtml()}
+      <div class="team-name">${esc(state.db.settings.teamName || '')}</div>
+      <nav class="nav">${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}">${icon(n.icon)}<span>${n.label}</span></a>`).join('')}</nav>
+      <div class="sidebar-foot">
+        ${isDemo() ? `<div class="demo-flag">${icon('info')}<span>Demomodus — data staat alleen in deze browser</span></div>` : `<a class="repo-link" href="${esc(state.backend.historyUrl)}" target="_blank" rel="noopener">${icon('github')}<span>${esc(repo)}<small>branch ${esc(state.backend.branch)}</small></span></a>`}
+      </div>
+    </aside>
+    <div class="nav-scrim" data-action="nav:toggle"></div>
+    <div class="main-col">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" data-action="nav:toggle" aria-label="Menu">${icon('menu')}</button>
+        <div class="topbar-title" id="page-title"></div>
+        <div class="topbar-right">
+          <div id="timer-pill"></div>
+          <button class="sync" id="sync-ind" data-action="sync:now"></button>
+          <div class="user-chip" title="Ingelogd als @${esc(state.user?.login || '')}">${avatar(state.user?.login, { size: 32, title: false })}<span class="user-name">${esc(personName(state.user?.login))}<small>@${esc(state.user?.login || '')}</small></span></div>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>`;
+}
+
+function timerPillHtml() {
+  const t = myTimer();
+  if (!t) {
+    return `<button class="btn btn-gold btn-sm timer-start-btn" data-action="entry:new" title="Uren handmatig toevoegen">${icon('plus')}<span>Uren</span></button>`;
+  }
+  const p = projectById(t.projectId);
+  return `<div class="timer-pill${t.unsynced ? ' unsynced' : ''}" title="${t.unsynced ? 'Timer loopt alleen op dit apparaat' : 'Timer loopt — zichtbaar voor je team'}">
+    <span class="pulse"></span>
+    <a href="#/uren" class="timer-pill-proj">${esc(p?.name || 'Project')}</a>
+    <span class="timer-pill-time" data-tick-elapsed>${fmtElapsed(elapsedMs(t))}</span>
+    <button class="icon-btn stop" data-action="timer:stop" aria-label="Timer stoppen" title="Stoppen en vastleggen">${icon('stop')}</button>
+  </div>`;
+}
+
+function syncHtml() {
+  const s = state.sync;
+  const map = {
+    saving: ['saving', 'Opslaan…', 'refresh'],
+    syncing: ['saving', 'Bijwerken…', 'refresh'],
+    error: ['error', 'Fout bij synchroniseren', 'alert'],
+    offline: ['error', 'Offline', 'alert'],
+    ok: ['ok', s.last ? `Bijgewerkt ${timeAgo(s.last)}` : 'Gesynchroniseerd', 'check'],
+    idle: ['ok', 'Gereed', 'check'],
+  };
+  const [cls, label, ic] = map[s.status] || map.idle;
+  const title = s.error ? `${s.error} — klik om opnieuw te proberen` : `${isDemo() ? 'Demodata in deze browser' : 'Gesynchroniseerd met GitHub'} — klik om te verversen`;
+  return { cls, html: `${icon(ic)}<span>${esc(label)}</span>`, title };
+}
+
+let lastRouteKey = null;
+let pendingRender = false;
+
+export function render() {
+  const app = document.getElementById('app');
+  if (!state.session) { app.innerHTML = renderLogin(); document.title = `${CONFIG.appName} · Inloggen`; return; }
+  if (!state.ready) { app.innerHTML = '<div class="boot"><div class="boot-spinner"></div><p>Gegevens ophalen uit GitHub…</p></div>'; return; }
+  if (state.needsInit) { app.innerHTML = renderInit(); return; }
+  if (!app.querySelector('.shell')) app.innerHTML = shellHtml();
+  const route = currentRoute();
+  const routeKey = location.hash;
+  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === route.nav));
+  const main = document.getElementById('main');
+  const scroll = routeKey === lastRouteKey ? window.scrollY : 0;
+  let html;
+  try { html = route.view.render(...route.params); } catch (e) { console.error(e); html = `<div class="card pad"><h2>Er ging iets mis</h2><p>${esc(e.message)}</p></div>`; }
+  main.innerHTML = html;
+  const title = typeof route.view.title === 'function' ? route.view.title(...route.params) : route.view.title;
+  document.getElementById('page-title').innerHTML = `<h1>${esc(title)}</h1>`;
+  document.title = `${title} · ${CONFIG.appName}`;
+  updateChrome();
+  mountCharts(main);
+  route.view.mount?.(main, ...route.params);
+  if (routeKey !== lastRouteKey) { window.scrollTo(0, 0); document.body.classList.remove('nav-open'); } else window.scrollTo(0, scroll);
+  lastRouteKey = routeKey;
+  pendingRender = false;
+}
+
+function updateChrome() {
+  const pill = document.getElementById('timer-pill');
+  if (pill) pill.innerHTML = timerPillHtml();
+  const ind = document.getElementById('sync-ind');
+  if (ind) { const s = syncHtml(); ind.className = `sync sync-${s.cls}`; ind.innerHTML = s.html; ind.title = s.title; }
+}
+
+/** Niet her-renderen terwijl iemand aan het typen is: wacht tot het veld de focus verliest. */
+function safeRender() {
+  const a = document.activeElement;
+  const main = document.getElementById('main');
+  if (main && a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pendingRender = true; updateChrome(); return; }
+  render();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !document.activeElement?.matches?.('#main input, #main textarea, #main select')) render(); }, 50));
+
+subscribe((reason) => {
+  if (reason === 'sync') { updateChrome(); return; }
+  safeRender();
+});
+
+window.addEventListener('hashchange', () => render());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.ready) syncNow().catch(() => {}); });
+
+// Klok: lopende timers bijwerken zonder hele pagina te renderen
+setInterval(() => {
+  const t = myTimer();
+  document.querySelectorAll('[data-tick-elapsed]').forEach((el) => { el.textContent = fmtElapsed(elapsedMs(t)); });
+  document.querySelectorAll('[data-live-since]').forEach((el) => { el.textContent = fmtElapsed(Date.now() - new Date(el.dataset.liveSince).getTime()); });
+  if (document.title && t) {
+    const base = document.title.replace(/^⏱ [\d:]+ · /, '');
+    document.title = `⏱ ${fmtElapsed(elapsedMs(t))} · ${base}`;
+  } else if (document.title.startsWith('⏱')) document.title = document.title.replace(/^⏱ [\d:]+ · /, '');
+}, 1000);
+setInterval(() => updateChrome(), 30000);
+
+/* ---------- Start ---------- */
+export async function boot(session) {
+  try {
+    state.session = session;
+    state.ready = false;
+    render();
+    await connect(session);
+    if (session.mode !== 'demo') saveSession(session);
+    else saveSession({ mode: 'demo', remember: true });
+    startPolling();
+    render();
+  } catch (e) {
+    console.error(e);
+    state.session = null;
+    state.ready = false;
+    if (e.code === 'auth') disconnect();
+    render();
+    toast(e.message || 'Inloggen mislukt', 'error');
+    return false;
+  }
+  return true;
+}
+
+setRenderer(() => render());
+initTooltip();
+const saved = loadSession();
+if (saved) boot(saved); else render();
+
+// Waarschuwen bij sluiten als er een niet-gesynchroniseerde timer loopt of er wordt opgeslagen
+window.addEventListener('beforeunload', (e) => {
+  if (state.sync.status === 'saving') { e.preventDefault(); e.returnValue = ''; }
+});
+
+export { anyModalOpen };

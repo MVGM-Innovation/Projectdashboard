@@ -1,0 +1,196 @@
+// Genereert realistische (fictieve) voorbeelddata voor de demomodus.
+
+import { uid, addDays, dateKey, startOfDay, monthKey, fmtDuration } from './util.js';
+
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const TEAM = [
+  { login: 'lisa-bakker', name: 'Lisa Bakker' },
+  { login: 'tom-visser', name: 'Tom Visser' },
+  { login: 'noor-elamrani', name: 'Noor El Amrani' },
+  { login: 'daan-smit', name: 'Daan Smit' },
+];
+
+export function generateDemo(now, me) {
+  const rand = rng(20261215);
+  const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+  const today = startOfDay(now);
+  const d = (n) => dateKey(addDays(today, n));
+  const people = [me, ...TEAM];
+  const L = { me: me.login, lisa: 'lisa-bakker', tom: 'tom-visser', noor: 'noor-elamrani', daan: 'daan-smit' };
+
+  const ph = (name, s, e, h, desc) => ({ id: uid('ph_'), name, start: d(s), end: d(e), budgetHours: h, descriptions: desc });
+  const ms = (name, n, done) => ({ id: uid('m_'), name, date: d(n), done: !!done, doneAt: done ? addDays(today, n).toISOString() : null });
+
+  const defs = [
+    {
+      code: 'P-2026-001', name: 'Nieuw huurdersportaal', client: 'Residentieel vastgoed NL', color: '#0a8fb3', status: 'actief',
+      description: 'Vervanging van het huidige huurdersportaal: storingen melden, documenten inzien en betalingen in één omgeving.',
+      startDate: d(-70), endDate: d(50), budgetHours: 420, owner: L.lisa, members: [L.me, L.lisa, L.tom, L.noor],
+      phases: [
+        ph('Discovery', -70, -50, 75, ['Interviews met huurders gepland en uitgewerkt', 'Huidige klantreis in kaart gebracht', 'Requirements-workshop met beheer']),
+        ph('Ontwerp', -49, -28, 80, ['Wireframes storingsflow', 'Ontwerp dashboard huurder', 'Feedback huisstijl verwerkt', 'Klikbaar prototype bijgewerkt']),
+        ph('Bouw', -27, 30, 200, ['Koppeling met ERP voor contractgegevens', 'Storingsformulier met foto-upload', 'Inlog via e-mail magic link', 'Betaalmodule integreren', 'Code review en refactoring', 'Notificaties per e-mail']),
+        ph('Test & livegang', 31, 50, 65, ['Testscenario’s opgesteld']),
+      ],
+      milestones: [ms('Ontwerp goedgekeurd', -28, true), ms('Pilot met 3 complexen', 20), ms('Livegang', 50)],
+      target: 252, window: [-70, 0],
+    },
+    {
+      code: 'P-2026-002', name: 'ESG-rapportage dashboard', client: 'Duurzaamheid / ESG', color: '#e07b39', status: 'actief',
+      description: 'Dashboard met energielabels, verbruik en CO₂-uitstoot per portefeuille voor de GRESB-rapportage.',
+      startDate: d(-45), endDate: d(20), budgetHours: 160, owner: L.noor, members: [L.noor, L.daan, L.me],
+      phases: [
+        ph('Data-inventarisatie', -45, -32, 45, ['Bronnen energiedata geïnventariseerd', 'Afspraken met energieleveranciers over export']),
+        ph('Datamodel', -31, -14, 60, ['Datamodel verbruik per object', 'Koppeling EP-online energielabels', 'Opschonen meterdata']),
+        ph('Dashboard', -13, 12, 45, ['Visualisaties CO₂ per m²', 'Filters per fonds en regio', 'Review met asset managers']),
+        ph('Oplevering', 13, 20, 10, []),
+      ],
+      milestones: [ms('Datamodel gereed', -14, true), ms('Oplevering GRESB-cijfers', 20)],
+      target: 151, window: [-45, 0],
+    },
+    {
+      code: 'P-2026-003', name: 'Automatisering servicekosten', client: 'Property management', color: '#7a5aa6', status: 'actief',
+      description: 'Jaarlijkse servicekostenafrekening grotendeels automatiseren, inclusief controle op afwijkingen.',
+      startDate: d(-30), endDate: d(90), budgetHours: 300, owner: L.tom, members: [L.tom, L.daan],
+      phases: [
+        ph('Analyse huidige proces', -30, -10, 50, ['Procesanalyse met afdeling servicekosten', 'Uitzonderingen en randgevallen verzameld']),
+        ph('Rekenregels bouwen', -9, 50, 180, ['Verdeelsleutels geïmplementeerd', 'Unittests voor rekenregels']),
+        ph('Validatie & uitrol', 51, 90, 70, []),
+      ],
+      milestones: [ms('Proces goedgekeurd', -10, true), ms('Eerste proefafrekening', 50)],
+      target: 41, window: [-30, 0],
+    },
+    {
+      code: 'P-2026-004', name: 'Onboarding nieuwe VvE-portefeuille', client: 'VvE Beheer', color: '#2e8b57', status: 'gepland',
+      description: 'Overname van 48 VvE’s: data migreren, documenten digitaliseren en bestuurders informeren.',
+      startDate: d(14), endDate: d(75), budgetHours: 120, owner: L.daan, members: [L.daan, L.lisa],
+      phases: [ph('Datamigratie', 14, 40, 60, []), ph('Communicatie bestuurders', 30, 60, 30, []), ph('Nazorg', 61, 75, 30, [])],
+      milestones: [ms('Overdracht dossiers', 14), ms('Alle VvE’s live', 75)],
+      target: 0, window: null,
+    },
+    {
+      code: 'P-2026-005', name: 'Datakwaliteit vastgoedregister', client: 'Property Data Analytics', color: '#3b6fc4', status: 'afgerond',
+      description: 'Opschonen en verrijken van objectgegevens (m², bouwjaar, labels) in het centrale register.',
+      startDate: d(-130), endDate: d(-40), budgetHours: 200, owner: L.me, members: [L.me, L.noor],
+      phases: [ph('Analyse datakwaliteit', -130, -100, 50, ['Kwaliteitsrapport per veld opgesteld', 'Steekproef objectgegevens']), ph('Opschonen', -99, -40, 150, ['Dubbele objecten samengevoegd', 'Bouwjaren aangevuld uit BAG', 'Validatieregels toegevoegd'])],
+      milestones: [ms('Register opgeschoond', -40, true)],
+      target: 186, window: [-130, -41],
+    },
+    {
+      code: 'P-2026-006', name: 'Intranet vernieuwing', client: 'Interne communicatie', color: '#b5443a', status: 'onhold',
+      description: 'Nieuw intranet met nieuws, kennisbank en smoelenboek. On hold in afwachting van budget 2027.',
+      startDate: d(-90), endDate: d(30), budgetHours: 140, owner: L.lisa, members: [L.lisa, L.tom],
+      phases: [ph('Inventarisatie', -90, -60, 30, ['Wensen per afdeling opgehaald', 'Vergelijking platforms']), ph('Ontwerp', -59, -36, 40, ['Informatiearchitectuur kennisbank']), ph('Bouw', -35, 30, 70, [])],
+      milestones: [],
+      target: 61, window: [-90, -36],
+    },
+  ];
+
+  const projects = [];
+  const entries = [];
+  const events = [];
+  const clocks = new Map();
+  const workTypeFor = (phaseName) => {
+    if (/discovery|analyse|inventaris/i.test(phaseName)) return pick(['Analyse', 'Overleg', 'Analyse']);
+    if (/ontwerp/i.test(phaseName)) return pick(['Ontwerp', 'Ontwerp', 'Overleg']);
+    if (/test|validatie/i.test(phaseName)) return 'Testen';
+    if (/oplevering|uitrol|livegang/i.test(phaseName)) return 'Projectmanagement';
+    return pick(['Ontwikkeling', 'Ontwikkeling', 'Ontwikkeling', 'Overleg', 'Documentatie', 'Testen']);
+  };
+
+  for (const def of defs) {
+    const { target, window: win, ...p } = def;
+    const id = uid('p_');
+    const project = {
+      id, ...p,
+      phases: p.phases.map(({ descriptions, ...x }) => x),
+      createdAt: addDays(today, (win ? win[0] : -10) - 7).toISOString(), createdBy: p.owner, updatedAt: today.toISOString(), archived: false,
+    };
+    projects.push(project);
+    events.push({ id: uid('ev_'), ts: addDays(today, (win ? win[0] : -10) - 7).toISOString(), user: p.owner, type: 'project.create', projectId: id, name: p.name });
+    if (!win || !target) continue;
+    const days = [];
+    for (let i = win[0]; i <= win[1]; i++) {
+      const day = addDays(today, i);
+      if (day.getDay() === 0 || day.getDay() === 6) continue;
+      days.push(day);
+    }
+    let remaining = target * 60;
+    days.forEach((day, di) => {
+      const perDay = remaining / (days.length - di);
+      let todayBudget = Math.max(30, Math.round((perDay * (0.6 + rand() * 0.8)) / 15) * 15);
+      if (di === days.length - 1) todayBudget = Math.max(15, Math.round(remaining / 15) * 15);
+      todayBudget = Math.min(todayBudget, remaining);
+      const isToday = dateKey(day) === dateKey(now);
+      while (todayBudget > 0 && remaining > 0) {
+        const chunk = Math.min(todayBudget, pick([45, 60, 90, 120, 150, 180]));
+        const user = pick(p.members);
+        const key = `${user}|${dateKey(day)}`;
+        const startMin = clocks.get(key) ?? (8 * 60 + 30 + Math.floor(rand() * 4) * 15);
+        if (startMin + chunk > 18 * 60) break;
+        if (isToday && new Date(day.getTime() + (startMin + chunk + 10) * 60000) > now) break;
+        clocks.set(key, startMin + chunk + pick([0, 0, 15, 30, 60]));
+        const start = new Date(day); start.setMinutes(startMin);
+        const end = new Date(start.getTime() + chunk * 60000);
+        const phaseDef = def.phases.find((x) => x.start <= dateKey(day) && x.end >= dateKey(day)) || def.phases[0];
+        const phase = project.phases.find((x) => x.name === phaseDef.name);
+        const description = phaseDef.descriptions.length ? pick(phaseDef.descriptions) : 'Werkzaamheden project';
+        const e = {
+          id: uid('e_'), projectId: id, phaseId: phase?.id || null, workType: workTypeFor(phaseDef.name), user,
+          start: start.toISOString(), end: end.toISOString(), minutes: chunk, description,
+          source: rand() < 0.75 ? 'timer' : 'handmatig', createdAt: new Date(end.getTime() + 5 * 60000).toISOString(),
+        };
+        entries.push(e);
+        events.push({ id: uid('ev_'), ts: e.createdAt, user, type: 'entry.add', projectId: id, entryId: e.id, minutes: chunk, description, source: e.source });
+        remaining -= chunk;
+        todayBudget -= chunk;
+      }
+    });
+  }
+
+  // Wat extra activiteit
+  const pById = (code) => projects.find((x) => x.code === code);
+  events.push({ id: uid('ev_'), ts: addDays(today, -40).toISOString(), user: me.login, type: 'project.status', projectId: pById('P-2026-005').id, name: pById('P-2026-005').name, from: 'actief', to: 'afgerond' });
+  events.push({ id: uid('ev_'), ts: addDays(today, -35).toISOString(), user: L.lisa, type: 'project.status', projectId: pById('P-2026-006').id, name: pById('P-2026-006').name, from: 'actief', to: 'onhold' });
+  events.push({ id: uid('ev_'), ts: addDays(today, -28).toISOString(), user: L.lisa, type: 'milestone.done', projectId: pById('P-2026-001').id, name: pById('P-2026-001').name, milestone: 'Ontwerp goedgekeurd' });
+  events.push({ id: uid('ev_'), ts: addDays(today, -3).toISOString(), user: L.noor, type: 'project.update', projectId: pById('P-2026-002').id, name: pById('P-2026-002').name, fields: ['fasering', 'urenbudget'] });
+
+  const files = {
+    'data/projects.json': { schema: 1, projects },
+    'data/settings.json': { schema: 1, teamName: 'Team Digitale Innovatie', workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'], weekHours: 32 },
+    'data/team.json': { schema: 1, members: Object.fromEntries(people.map((x) => [x.login, { name: x.name, since: addDays(today, -140).toISOString() }])) },
+    'data/live.json': {
+      schema: 1,
+      timers: {
+        [L.tom]: { projectId: pById('P-2026-001').id, phaseId: pById('P-2026-001').phases[2].id, workType: 'Ontwikkeling', description: 'Koppeling met betaalprovider testen', startedAt: new Date(now.getTime() - 47 * 60000).toISOString(), name: 'Tom Visser' },
+        [L.noor]: { projectId: pById('P-2026-002').id, phaseId: pById('P-2026-002').phases[2].id, workType: 'Overleg', description: 'Review dashboard met asset managers', startedAt: new Date(now.getTime() - 12 * 60000).toISOString(), name: 'Noor El Amrani' },
+      },
+    },
+  };
+  for (const e of entries) {
+    const path = `data/entries/${monthKey(e.start)}.json`;
+    (files[path] ||= { schema: 1, entries: [] }).entries.push(e);
+  }
+  for (const ev of events) {
+    const path = `data/activity/${monthKey(ev.ts)}.json`;
+    (files[path] ||= { schema: 1, events: [] }).events.push(ev);
+  }
+  const commits = events
+    .slice()
+    .sort((a, b) => (a.ts < b.ts ? 1 : -1))
+    .slice(0, 120)
+    .map((ev) => {
+      const p = projects.find((x) => x.id === ev.projectId);
+      const message = ev.type === 'entry.add' ? `⏱️ ${fmtDuration(ev.minutes)} op ${p?.name}: ${ev.description}` : ev.type === 'project.create' ? `📁 Project aangemaakt: ${p?.name}` : `✏️ Project bijgewerkt: ${p?.name}`;
+      return { sha: uid('c'), message, date: ev.ts, login: ev.user, avatarUrl: null, url: null };
+    });
+  return { files, commits };
+}

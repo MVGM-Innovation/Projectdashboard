@@ -1,1 +1,127 @@
-# Projectdashboard
+# Projectplanner
+
+Projectplanner en urenregistratie voor ons team, in MVGM-stijl. Draait **volledig op GitHub**: de app staat op GitHub Pages en alle data (projecten, uren, activiteit) wordt als JSON opgeslagen in een GitHub-repository. Er is geen eigen server of database nodig.
+
+## Wat zit erin?
+
+| Onderdeel | Wat je ermee doet |
+|---|---|
+| **Dashboard** | Uren deze week (jij en het team), projecten die aandacht nodig hebben, live overzicht van wie nu waaraan werkt, uren per week per project, recente activiteit. |
+| **Timer** | Start/stop per project, met fase, soort werk en een korte beschrijving. De timer loopt door als je de pagina sluit en is zichtbaar voor collega's. Vergeten te starten? Pas de start- en eindtijd aan bij het stoppen, of voeg uren handmatig toe. |
+| **Mijn uren** | Weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
+| **Projecten** | Projectkaarten met budget, deadline, prognose en team. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. |
+| **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
+| **Activiteit** | Wie heeft wanneer wat gelogd, te filteren per persoon/project. Plus de echte **Git-historie**: elke wijziging is een commit op naam van het GitHub-account dat hem deed. |
+| **Rapportages** | Per project, medewerker × project, weekstaat, soort werk, projectstatus en alle registraties. Exporteren als CSV (opent direct goed in Nederlandse Excel), kopiëren naar het klembord, of afdrukken/opslaan als PDF. |
+
+### Hoe wordt de prognose berekend?
+- **Tempo** = gemiddeld aantal uren per week over de laatste 4 weken.
+- **Prognose klaar** = vandaag + resterend budget ÷ tempo.
+- **Status**: *Op schema*, *Loopt uit* (prognose ligt meer dan een week na de deadline), *Budget raakt op* (verbruik loopt >15 %-punt voor op de verstreken tijd), *Over budget*, *Deadline verstreken*, *Geen voortgang* (2 weken geen uren).
+- In de voortgangsbalk is het gevulde deel het verbruikte budget en het streepje de verstreken doorlooptijd.
+
+---
+
+## Installatie (± 10 minuten, eenmalig)
+
+1. **Bestanden in de repository zetten.** Upload de inhoud van deze map naar de hoofdmap (root) van de repository, branch `main`. Via de website: *Add file → Upload files*, sleep alle bestanden en mappen erin, *Commit changes*.
+2. **GitHub Pages aanzetten.** Ga naar *Settings → Pages*. Kies bij *Source* **Deploy from a branch**, branch **main**, map **/ (root)**, en klik *Save*. Na ongeveer een minuut staat de app op `https://<organisatie>.github.io/<repository>/`.
+3. **Persoonlijk token maken** (elk teamlid doet dit zelf):
+   1. Open <https://github.com/settings/personal-access-tokens/new> (*Fine-grained token*).
+   2. Naam: *Projectplanner*, kies een vervaldatum.
+   3. **Resource owner**: de organisatie of het account waar de repository onder valt.
+   4. **Repository access**: *Only select repositories* → kies de repository.
+   5. **Permissions → Repository permissions → Contents**: **Read and write**.
+   6. *Generate token* en kopieer het.
+   > Staat je organisatie fine-grained tokens niet toe? Gebruik dan een *classic* token met de scope `repo`, of vraag een beheerder om fine-grained tokens toe te staan (*Organization settings → Personal access tokens*).
+4. **Inloggen.** Open de app, plak je token en klik *Inloggen*. De repository wordt automatisch herkend uit het adres.
+5. **Opslag aanmaken.** De eerste keer vraagt de app om de opslag aan te maken. Dit maakt een aparte branch `planner-data` aan. Dit hoeft maar één keer, door één persoon.
+
+### Teamleden toevoegen
+Geef collega's **Write**-toegang tot de repository (*Settings → Collaborators and teams*). Daarna maken ze hun eigen token (stap 3) en loggen in. Hun naam en avatar komen automatisch van GitHub; de weergavenaam kun je aanpassen onder *Instellingen → Teamleden*.
+
+### Eerst rondkijken?
+Klik op het inlogscherm op **Bekijk de demo**. Je krijgt dan fictieve voorbeelddata die alleen in je eigen browser staat. Niets gaat naar GitHub.
+
+---
+
+## Privé data (aanbevolen)
+
+Uren en beschrijvingen zijn interne informatie. Twee manieren om ze privé te houden:
+
+- **Privé-repository met Pages** (vereist GitHub Team/Enterprise voor organisaties). Zet alles in één privé-repository. Let op: de Pages-site zelf is dan meestal wel openbaar, maar daar staat alleen de app. De data is alleen bereikbaar met een token dat toegang heeft.
+- **App openbaar, data privé** (werkt ook gratis). Zet de app in een openbare repository met Pages, en maak een tweede, **privé**-repository voor de data (mag leeg zijn, met alleen een README). Vul in `config.js` in:
+  ```js
+  dataRepo: 'organisatie/projectplanner-data',
+  ```
+  De tokens van teamleden krijgen dan toegang tot de privé-repository.
+
+De app waarschuwt als de data in een openbare repository staat.
+
+---
+
+## Hoe werkt de opslag?
+
+```
+branch planner-data
+├── data/projects.json            projecten, fasen, mijlpalen, budgetten
+├── data/settings.json            teamnaam, soorten werk, uren per week
+├── data/team.json                teamleden en weergavenamen
+├── data/live.json                lopende timers (wie werkt nu waaraan)
+├── data/entries/2026-12.json     urenregistraties, één bestand per maand
+└── data/activity/2026-12.json    activiteitenlog, één bestand per maand
+```
+
+- Elke wijziging in de app is **precies één commit**, op naam van wie hem deed, met een leesbare boodschap (bijv. `⏱️ 1u 30m op Huurdersportaal: Koppeling met ERP getest`). De historie van de branch is je audit-trail.
+- De data staat op een **aparte branch**, dus GitHub Pages wordt niet opnieuw gebouwd bij elke urenregistratie.
+- **Tegelijk werken**: slaan twee mensen tegelijk iets op, dan voegt de app de wijzigingen automatisch samen (de tweede wijziging wordt opnieuw toegepast op de nieuwste versie). Er gaat niets verloren.
+- De app haalt elke 30 seconden wijzigingen van collega's op (instelbaar), en direct als je terugkeert naar het tabblad. Alleen veranderde bestanden worden gedownload.
+- Een volledige back-up (JSON) download je via *Instellingen*. Herstellen kan altijd via de Git-historie.
+
+## Veiligheid
+
+- Je token wordt alleen in je eigen browser bewaard en gaat uitsluitend naar `api.github.com`.
+- Gebruik een **fine-grained token** met alleen toegang tot deze ene repository en alleen *Contents: Read and write*. Zet een vervaldatum.
+- Alle GitHub Pages-sites van dezelfde organisatie delen hetzelfde domein (`organisatie.github.io`). Op een gedeelde of openbare computer: zet *Ingelogd blijven* uit, dan verdwijnt het token als je het tabblad sluit. Een eigen (sub)domein voor Pages voorkomt dit helemaal.
+- *Uitloggen* wist het token en de lokale kopie van de data uit de browser.
+- Je kunt alleen je eigen uren aanpassen of verwijderen; projecten kan iedereen met schrijfrechten beheren.
+
+## Aanpassen
+
+- **`config.js`**: naam van de app, organisatie, data-repository, branch, logo en ververstijd.
+- **Logo**: zet het officiële logo (bij voorkeur de witte variant, SVG of PNG) in `assets/img/` en vul `logo: 'assets/img/jouw-logo.svg'` in. Zonder logo toont de app een tekstlogo.
+- **Kleuren en lettertypes**: bovenaan `assets/css/app.css` (CSS-variabelen). De lettertypes (Open Sans en Roboto Slab, SIL Open Font License) staan lokaal in `assets/fonts/`, dus er worden geen externe lettertype-diensten aangeroepen.
+- **Soorten werk, teamnaam, uren per week**: in de app onder *Instellingen*.
+
+## Problemen oplossen
+
+| Melding | Oplossing |
+|---|---|
+| *Token ongeldig of verlopen* | Maak een nieuw token (stap 3) en log opnieuw in. |
+| *Repository niet gevonden* | Controleer de schrijfwijze `organisatie/repository` en of het token toegang heeft tot die repository. |
+| *Geen schrijfrechten* | Het token moet *Contents: Read and write* hebben, en jij Write-toegang tot de repository. |
+| *De repository is nog leeg* | Zet eerst de app-bestanden in de repository (stap 1). |
+| *GitHub-limiet bereikt* | Wacht een paar minuten; de limiet is 5.000 verzoeken per uur per persoon en wordt normaal nooit gehaald. |
+| Wijzigingen van collega's komen niet door | Klik rechtsboven op de synchronisatie-indicator om direct te verversen. |
+
+## Techniek
+
+Pure HTML, CSS en JavaScript (ES-modules), zonder build-stap en zonder externe afhankelijkheden. Grafieken zijn eigen SVG. Werkt in alle moderne browsers (Edge, Chrome, Firefox, Safari).
+
+```
+index.html              app-shell
+config.js               instellingen voor beheerders
+assets/css/app.css      opmaak (huisstijl, responsief, print)
+assets/js/main.js       opstarten, routering, layout
+assets/js/store.js      staat en synchronisatie
+assets/js/backend-github.js   opslag via GitHub API (commits, conflicten)
+assets/js/backend-local.js    demo-opslag in de browser
+assets/js/ops.js        alle wijzigingen (één commit per actie)
+assets/js/stats.js      voortgang, prognoses en aggregaties
+assets/js/timer.js      timer en urenformulieren
+assets/js/charts.js     grafieken
+assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
+assets/js/views/*.js    de schermen
+```
+
+Lokaal testen: `python3 -m http.server` in deze map en open <http://localhost:8000> (de demo werkt direct; inloggen met een token ook).

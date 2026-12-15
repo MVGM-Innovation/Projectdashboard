@@ -1,0 +1,293 @@
+// Centrale staat van de app: sessie, data (afgeleid uit de JSON-bestanden) en synchronisatie.
+
+import { GitHubBackend, PlannerError } from './backend-github.js';
+import { LocalBackend } from './backend-local.js';
+import { generateDemo } from './demo.js';
+
+export const CONFIG = Object.assign({
+  appName: 'Projectplanner',
+  orgName: 'MVGM',
+  dataRepo: '',
+  dataBranch: 'planner-data',
+  logo: '',
+  pollSeconds: 30,
+}, window.PLANNER_CONFIG || {});
+
+// Projectkleuren — volgorde gevalideerd op kleurenblind-onderscheid (aangrenzende paren ΔE ≥ 14).
+export const PROJECT_COLORS = [
+  { hex: '#0a8fb3', name: 'Teal' },
+  { hex: '#e07b39', name: 'Oranje' },
+  { hex: '#7a5aa6', name: 'Violet' },
+  { hex: '#2e8b57', name: 'Groen' },
+  { hex: '#3b6fc4', name: 'Blauw' },
+  { hex: '#b5443a', name: 'Rood' },
+  { hex: '#c99a2e', name: 'Goud' },
+  { hex: '#d0587e', name: 'Roze' },
+];
+export const OTHER_COLOR = '#9aabb8';
+
+export const PROJECT_STATUS = {
+  idee: { label: 'Idee', order: 4 },
+  gepland: { label: 'Gepland', order: 2 },
+  actief: { label: 'Actief', order: 1 },
+  onhold: { label: 'On hold', order: 3 },
+  afgerond: { label: 'Afgerond', order: 5 },
+};
+
+export const DEFAULT_SETTINGS = {
+  teamName: 'Ons team',
+  workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'],
+  weekHours: 32,
+};
+
+export const DATA_FILES = {
+  projects: 'data/projects.json',
+  settings: 'data/settings.json',
+  live: 'data/live.json',
+  team: 'data/team.json',
+};
+
+export function initialFiles() {
+  return {
+    [DATA_FILES.projects]: { schema: 1, projects: [] },
+    [DATA_FILES.settings]: { schema: 1, ...DEFAULT_SETTINGS },
+    [DATA_FILES.live]: { schema: 1, timers: {} },
+    [DATA_FILES.team]: { schema: 1, members: {} },
+  };
+}
+
+const emptyDb = () => ({
+  projects: [], entries: [], events: [], live: {}, settings: { ...DEFAULT_SETTINGS }, team: {},
+  projectById: new Map(), entriesByProject: new Map(), people: new Map(),
+});
+
+export const state = {
+  session: null,
+  backend: null,
+  user: null,
+  files: {},
+  db: emptyDb(),
+  sync: { status: 'idle', last: null, error: null },
+  ready: false,
+  needsInit: false,
+  repoInfo: null,
+};
+
+/* ---------- Pub/sub ---------- */
+let renderFn = () => {};
+export const setRenderer = (fn) => { renderFn = fn; };
+/** Direct opnieuw tekenen (na een filterwijziging in een scherm) */
+export const rerender = () => renderFn();
+
+const listeners = new Set();
+export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+export const notify = (reason) => { for (const fn of listeners) { try { fn(reason); } catch (e) { console.error(e); } } };
+
+/* ---------- Data afleiden ---------- */
+export function applyFiles(files) {
+  state.files = files || {};
+  const db = emptyDb();
+  db.projects = (files[DATA_FILES.projects]?.projects || []).slice();
+  db.settings = { ...DEFAULT_SETTINGS, ...(files[DATA_FILES.settings] || {}) };
+  db.live = files[DATA_FILES.live]?.timers || {};
+  db.team = files[DATA_FILES.team]?.members || {};
+  for (const [path, f] of Object.entries(files)) {
+    if (path.startsWith('data/entries/')) db.entries.push(...(f?.entries || []));
+    else if (path.startsWith('data/activity/')) db.events.push(...(f?.events || []));
+  }
+  db.entries.sort((a, b) => (a.start < b.start ? 1 : -1));
+  db.events.sort((a, b) => (a.ts < b.ts ? 1 : -1));
+  for (const p of db.projects) { db.projectById.set(p.id, p); db.entriesByProject.set(p.id, []); }
+  for (const e of db.entries) {
+    if (!db.entriesByProject.has(e.projectId)) db.entriesByProject.set(e.projectId, []);
+    db.entriesByProject.get(e.projectId).push(e);
+  }
+  // Mensen: team + iedereen die ooit iets gedaan heeft
+  const addPerson = (login, name) => {
+    if (!login) return;
+    const cur = db.people.get(login);
+    if (!cur) db.people.set(login, { login, name: name || db.team[login]?.name || login });
+    else if (name && cur.name === login) cur.name = name;
+  };
+  for (const [login, m] of Object.entries(db.team)) addPerson(login, m.name);
+  for (const e of db.entries) addPerson(e.user);
+  for (const p of db.projects) { addPerson(p.owner); (p.members || []).forEach((m) => addPerson(m)); }
+  for (const login of Object.keys(db.live)) addPerson(login, db.live[login]?.name);
+  if (state.user) addPerson(state.user.login, state.user.name);
+  state.db = db;
+}
+
+export const personName = (login) => state.db.people.get(login)?.name || login || 'onbekend';
+export const projectById = (id) => state.db.projectById.get(id);
+export const projectEntries = (id) => state.db.entriesByProject.get(id) || [];
+export const isDemo = () => state.backend?.kind === 'demo';
+export const me = () => state.user?.login;
+
+export function sortedProjects({ includeArchived = false } = {}) {
+  return state.db.projects
+    .filter((p) => includeArchived || !p.archived)
+    .sort((a, b) => (PROJECT_STATUS[a.status]?.order ?? 9) - (PROJECT_STATUS[b.status]?.order ?? 9) || a.name.localeCompare(b.name, 'nl'));
+}
+
+export function nextProjectColor() {
+  const used = new Map();
+  for (const p of state.db.projects.filter((x) => !x.archived && x.status !== 'afgerond')) used.set(p.color, (used.get(p.color) || 0) + 1);
+  let best = PROJECT_COLORS[0].hex;
+  let bestN = Infinity;
+  for (const c of PROJECT_COLORS) { const n = used.get(c.hex) || 0; if (n < bestN) { best = c.hex; bestN = n; } }
+  return best;
+}
+
+export function nextProjectCode() {
+  const year = new Date().getFullYear();
+  let max = 0;
+  for (const p of state.db.projects) {
+    const m = String(p.code || '').match(/(\d+)$/);
+    if (m && String(p.code).includes(String(year))) max = Math.max(max, +m[1]);
+  }
+  return `P-${year}-${String(max + 1).padStart(3, '0')}`;
+}
+
+/* ---------- Sessie ---------- */
+const SESSION_KEY = 'pp:session';
+
+export function detectRepo() {
+  if (CONFIG.dataRepo && CONFIG.dataRepo.includes('/')) {
+    const [owner, repo] = CONFIG.dataRepo.split('/');
+    return { owner, repo, fromConfig: true };
+  }
+  const host = location.hostname;
+  const m = host.match(/^([a-z0-9-]+)\.github\.io$/i);
+  if (m) {
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return { owner: m[1], repo: seg || host, fromConfig: false };
+  }
+  return null;
+}
+
+export function loadSession() {
+  for (const store of [sessionStorage, localStorage]) {
+    try {
+      const s = JSON.parse(store.getItem(SESSION_KEY) || 'null');
+      if (s) return s;
+    } catch { /* */ }
+  }
+  return null;
+}
+
+export function saveSession(s) {
+  clearSession();
+  const store = s.remember ? localStorage : sessionStorage;
+  try { store.setItem(SESSION_KEY, JSON.stringify(s)); } catch { /* */ }
+}
+
+export function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch { /* */ }
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* */ }
+}
+
+/* ---------- Opstarten ---------- */
+export const DEMO_USER = { login: 'demo', name: 'Jij (demo)', avatarUrl: null };
+
+export async function connect(session) {
+  state.session = session;
+  state.needsInit = false;
+  if (session.mode === 'demo') {
+    const be = new LocalBackend(DEMO_USER);
+    if (!be.exists()) {
+      const demo = generateDemo(new Date(), DEMO_USER);
+      await be.initialize(demo.files, demo.commits);
+    }
+    state.backend = be;
+    state.user = DEMO_USER;
+    const r = await be.sync();
+    applyFiles(r.files);
+    state.ready = true;
+    state.sync = { status: 'ok', last: new Date(), error: null };
+    return;
+  }
+  const be = new GitHubBackend({ token: session.token, owner: session.owner, repo: session.repo, branch: session.branch || CONFIG.dataBranch });
+  state.backend = be;
+  const hadCache = be.restoreCache();
+  state.user = await be.identify();
+  if (!hadCache) state.repoInfo = await be.repoInfo();
+  else be.repoInfo().then((i) => { state.repoInfo = i; }).catch(() => {});
+  if (hadCache) { applyFiles(be.files); state.ready = true; notify('data'); }
+  try {
+    const r = await be.sync();
+    applyFiles(r.files);
+    state.ready = true;
+    state.sync = { status: 'ok', last: new Date(), error: null };
+  } catch (e) {
+    if (e.code === 'not-initialized') { state.needsInit = true; state.ready = true; applyFiles({}); return; }
+    throw e;
+  }
+}
+
+export async function initializeStorage() {
+  const r = await state.backend.initialize(initialFiles());
+  applyFiles(r.files);
+  state.needsInit = false;
+  notify('data');
+}
+
+export async function syncNow({ quiet = true } = {}) {
+  if (!state.backend || state.needsInit) return;
+  if (state.sync.status === 'saving') return;
+  if (!quiet) { state.sync.status = 'syncing'; notify('sync'); }
+  try {
+    const r = await state.backend.sync();
+    state.sync = { status: 'ok', last: new Date(), error: null };
+    if (r.changed) { applyFiles(r.files); notify('data'); } else if (!quiet) notify('sync');
+  } catch (e) {
+    state.sync = { status: e.code === 'offline' ? 'offline' : 'error', last: state.sync.last, error: e.message };
+    notify('sync');
+    if (e.code === 'auth') throw e;
+  }
+}
+
+/** Voert een wijziging uit (één commit). op = { message, mutate }. Wijzigingen gaan op volgorde. */
+let saveQueue = Promise.resolve();
+export function save(op) {
+  const run = saveQueue.then(() => doSave(op), () => doSave(op));
+  saveQueue = run.catch(() => {});
+  return run;
+}
+
+async function doSave(op) {
+  state.sync = { ...state.sync, status: 'saving' };
+  notify('sync');
+  try {
+    const r = await state.backend.commit(op.message, op.mutate);
+    applyFiles(r.files);
+    state.sync = { status: 'ok', last: new Date(), error: null };
+    notify('data');
+    return r;
+  } catch (e) {
+    state.sync = { status: e.code === 'offline' ? 'offline' : 'error', last: state.sync.last, error: e.message };
+    notify('sync');
+    throw e;
+  }
+}
+
+let pollTimer = null;
+export function startPolling() {
+  stopPolling();
+  const secs = Math.max(10, +CONFIG.pollSeconds || 30);
+  pollTimer = setInterval(() => { if (document.visibilityState === 'visible') syncNow().catch(() => {}); }, secs * 1000);
+}
+export function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+export function disconnect() {
+  stopPolling();
+  if (state.backend?.kind === 'github') state.backend.clearCache();
+  clearSession();
+  state.session = null; state.backend = null; state.user = null; state.ready = false;
+  applyFiles({});
+}
+
+export function resetDemo() {
+  if (state.backend?.kind === 'demo') state.backend.reset();
+}
+
+export { PlannerError };

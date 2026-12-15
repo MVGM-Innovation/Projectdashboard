@@ -55,13 +55,16 @@ export function avatar(login, { size = 28, title = true } = {}) {
   const ini = esc(initials(name));
   const t = title ? ` title="${esc(name)} (@${esc(login)})"` : '';
   const useGh = state.backend?.kind === 'github' && login && /^[a-z0-9-]+$/i.test(login);
-  const img = useGh ? `<img src="https://github.com/${esc(login)}.png?size=${size * 2}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  const img = useGh ? `<img src="https://github.com/${esc(login)}.png?size=${size * 2}" alt="" loading="lazy">` : '';
   return `<span class="avatar" style="--s:${size}px;--h:${hue}"${t}><span class="avatar-ini">${ini}</span>${img}</span>`;
 }
 
 export function person(login, { size = 24, sub = '' } = {}) {
   return `<span class="person">${avatar(login, { size })}<span class="person-name">${esc(personName(login))}${sub ? `<small>${sub}</small>` : ''}</span></span>`;
 }
+
+// Avatar die niet laadt (offline, onbekend account): val terug op initialen. Geen inline handlers i.v.m. CSP.
+document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG' && e.target.closest?.('.avatar')) e.target.remove(); }, true);
 
 /* ---------- Badges ---------- */
 export function healthBadge(key, { withHelp = true } = {}) {

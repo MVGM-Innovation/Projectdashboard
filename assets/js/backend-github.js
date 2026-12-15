@@ -85,18 +85,102 @@ export class GitHubBackend {
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-    if (!res.ok && !allow.includes(res.status)) throw this.toError(res.status, data, remaining);
-    return { status: res.status, data, etag: res.headers.get('etag') };
+    if (!res.ok && !allow.includes(res.status)) {
+      const err = this.toError(res.status, data, remaining, res.headers.get('x-github-sso'));
+      err.status = res.status;
+      throw err;
+    }
+    return { status: res.status, data, etag: res.headers.get('etag'), headers: res.headers };
   }
 
-  toError(status, data, remaining) {
+  toError(status, data, remaining, ssoHeader = null) {
     const msg = (data && data.message) || '';
+    const ssoUrl = (ssoHeader || '').match(/url=(\S+)/)?.[1] || null;
+    if (ssoUrl) {
+      const e = new PlannerError('sso', `De organisatie ${this.owner} gebruikt single sign-on en je token is daar nog niet voor geautoriseerd.`, msg);
+      e.ssoUrl = ssoUrl;
+      return e;
+    }
     if (status === 401) return new PlannerError('auth', 'Je GitHub-token is ongeldig of verlopen. Log opnieuw in met een nieuw token.', msg);
     if (status === 403 && remaining === '0') return new PlannerError('ratelimit', 'De GitHub-limiet voor API-verzoeken is bereikt. Probeer het over een paar minuten opnieuw.', msg);
-    if (status === 403) return new PlannerError('forbidden', 'Geen schrijfrechten. Geef je token "Contents: Read and write" voor deze repository (of vraag de beheerder je toegang te geven).', msg);
+    if (status === 403 && /saml|single sign-on|sso/i.test(msg)) {
+      return new PlannerError('sso', `De organisatie ${this.owner} gebruikt single sign-on. Autoriseer je token voor SSO: GitHub → Settings → Developer settings → Personal access tokens → bij je token “Configure SSO” → ${this.owner} → Authorize. (GitHub: “${msg}”)`, msg);
+    }
+    if (status === 403) {
+      const role = this.permissions && this.permissions.push === false
+        ? ` Let op: je GitHub-account heeft alleen leesrechten op ${this.owner}/${this.repo}; vraag een beheerder om Write-toegang.`
+        : '';
+      return new PlannerError('forbidden', `GitHub weigert het opslaan (403). Mogelijke oorzaken: je token heeft geen “Contents: Read and write”, je token wacht nog op goedkeuring van een beheerder van ${this.owner}, of je account heeft geen schrijfrechten.${role}${msg ? ` (GitHub: “${msg}”)` : ''}`, msg);
+    }
     if (status === 404) return new PlannerError('notfound', `Repository ${this.owner}/${this.repo} niet gevonden, of je token heeft er geen toegang toe.`, msg);
     if (status === 409 && /empty/i.test(msg)) return new PlannerError('empty', 'De repository is nog leeg. Zet eerst de app-bestanden in de repository.', msg);
     return new PlannerError('http', `GitHub gaf een fout (${status}): ${msg || 'onbekend'}`, msg);
+  }
+
+  get tokenType() {
+    if (/^github_pat_/.test(this.token)) return 'fine-grained';
+    if (/^ghp_/.test(this.token)) return 'classic';
+    return 'onbekend';
+  }
+
+  /**
+   * Controleert stap voor stap wat dit token met deze repository kan.
+   * De schrijftest maakt alleen een los git-object aan (geen commit, niets zichtbaar).
+   */
+  async diagnose() {
+    const out = { tokenType: this.tokenType, owner: this.owner, repo: this.repo, branch: this.branch, checks: [] };
+    const add = (key, status, extra = {}) => out.checks.push({ key, status, ...extra });
+    // 1. Token
+    try {
+      const r = await this.req('GET', '/user', null, { noStore: true });
+      out.user = { login: r.data.login, name: r.data.name || r.data.login };
+      out.scopes = r.headers.get('x-oauth-scopes');
+      add('token', 'ok', { login: r.data.login });
+      if (this.tokenType === 'classic' && out.scopes != null && !/(^|,\s*)repo(\s*,|$)/.test(out.scopes)) add('scope', 'fail', { scopes: out.scopes });
+    } catch (e) {
+      add('token', 'fail', { code: e.code, message: e.detail || e.message });
+      return finish(out);
+    }
+    // 2. Repository
+    try {
+      const r = await this.req('GET', this.repoPath, null, { noStore: true });
+      out.repoInfo = { private: r.data.private, visibility: r.data.visibility, permissions: r.data.permissions || {}, fullName: r.data.full_name, defaultBranch: r.data.default_branch, size: r.data.size };
+      this.permissions = out.repoInfo.permissions;
+      add('repo', 'ok', { fullName: r.data.full_name });
+      add('visibility', r.data.private ? 'ok' : 'warn', { visibility: r.data.visibility || (r.data.private ? 'private' : 'public') });
+      const p = out.repoInfo.permissions;
+      const role = p.admin ? 'admin' : p.maintain ? 'maintain' : p.push ? 'write' : p.triage ? 'triage' : 'read';
+      add('role', p.push ? 'ok' : 'fail', { role });
+    } catch (e) {
+      add('repo', 'fail', { code: e.code, message: e.detail || e.message, ssoUrl: e.ssoUrl });
+      return finish(out);
+    }
+    // 3. Data-branch
+    try {
+      const r = await this.req('GET', `${this.repoPath}/git/ref/heads/${encodeURIComponent(this.branch)}`, null, { noStore: true, allow: [404, 409] });
+      add('branch', r.status === 200 ? 'ok' : 'warn', { exists: r.status === 200 });
+    } catch (e) {
+      add('branch', 'fail', { code: e.code, message: e.detail || e.message });
+    }
+    // 4. Schrijftest (los blob-object, wordt nergens aan gekoppeld)
+    try {
+      await this.req('POST', `${this.repoPath}/git/blobs`, { content: 'projectplanner schrijftest', encoding: 'utf-8' });
+      add('write', 'ok');
+    } catch (e) {
+      add('write', 'fail', { code: e.code, message: e.detail || e.message, ssoUrl: e.ssoUrl });
+    }
+    return finish(out);
+
+    function finish(o) {
+      const st = (k) => o.checks.find((c) => c.key === k)?.status;
+      o.can = {
+        login: st('token') === 'ok',
+        read: st('repo') === 'ok' && st('branch') === 'ok',
+        write: st('write') === 'ok' && st('role') === 'ok',
+        init: st('write') === 'ok' && st('role') === 'ok' && st('branch') === 'warn',
+      };
+      return o;
+    }
   }
 
   /* ---------- Identiteit & toegang ---------- */
@@ -107,7 +191,8 @@ export class GitHubBackend {
 
   async repoInfo() {
     const { data } = await this.req('GET', this.repoPath);
-    return { private: data.private, defaultBranch: data.default_branch, permissions: data.permissions || {}, fullName: data.full_name };
+    this.permissions = data.permissions || {};
+    return { private: data.private, defaultBranch: data.default_branch, permissions: this.permissions, fullName: data.full_name };
   }
 
   /* ---------- Lokale cache (snelle opstart) ---------- */
@@ -123,6 +208,7 @@ export class GitHubBackend {
   }
 
   persist() {
+    if (this.persistCache === false) return;
     try {
       localStorage.setItem(this.cacheKey, JSON.stringify({ head: this.head, treeSha: this.treeSha, files: this.files, blobShas: this.blobShas }));
     } catch { /* quota vol: geen ramp, alleen langzamere opstart */ }

@@ -6,6 +6,7 @@ import {
   esc, dateKey, timeKey, parseDuration, fmtDuration, fmtElapsed, parseDateKey,
 } from './util.js';
 import { openModal, toast, confirmDialog, formData, showFormError, busy, icon } from './ui.js';
+import { guardWrite } from './views/diagnose.js';
 
 const lkey = () => `pp:timer:${state.backend?.kind}:${me()}`;
 const dkey = () => `pp:timerdraft:${state.backend?.kind}:${me()}`;
@@ -34,6 +35,7 @@ export function defaultPhaseId(projectId, date = new Date()) {
 }
 
 export async function startTimerFlow({ projectId, phaseId, workType = '', description = '' } = {}) {
+  if (!guardWrite()) return false;
   if (!projectId) { toast('Kies eerst een project', 'error'); return false; }
   if (myTimer()) {
     const ok = await confirmDialog({ title: 'Er loopt al een timer', message: 'Wil je de huidige timer eerst stoppen en de tijd vastleggen?', confirmLabel: 'Stoppen en vastleggen' });
@@ -245,6 +247,7 @@ function readEntryForm(form) {
 
 /** Handmatig uren toevoegen of een registratie bewerken */
 export function openEntryModal(entry = null, defaults = {}) {
+  if (!guardWrite()) return;
   const editing = !!entry;
   const v = entry || { projectId: defaults.projectId || '', phaseId: defaults.projectId ? defaultPhaseId(defaults.projectId) : null, start: defaults.date ? `${defaults.date}T09:00:00` : null };
   if (!editing && defaults.date) { v.start = null; v.date = defaults.date; }

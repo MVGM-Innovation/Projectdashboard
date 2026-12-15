@@ -4,6 +4,7 @@ import { state, CONFIG, detectRepo, initializeStorage, disconnect } from '../sto
 import { esc } from '../util.js';
 import { icon, busy, toast } from '../ui.js';
 import { boot, render } from '../main.js';
+import { openDiagnostics } from './diagnose.js';
 
 export function renderLogin() {
   const det = detectRepo();
@@ -37,6 +38,7 @@ export function renderLogin() {
         </details>
         <label class="check"><input type="checkbox" name="remember" checked><span>Ingelogd blijven op deze computer</span></label>
         <button class="btn btn-primary btn-lg btn-block" type="submit">${icon('github')}Inloggen</button>
+        <button class="btn btn-ghost btn-sm link-btn" type="button" data-action="login:test">${icon('check')}Eerst testen wat dit token mag</button>
         <div class="or"><span>of</span></div>
         <button class="btn btn-ghost btn-block" type="button" data-action="login:demo">${icon('play')}Bekijk de demo met voorbeelddata</button>
         <details class="howto">
@@ -76,6 +78,7 @@ export function renderInit() {
         ${state.repoInfo && !state.repoInfo.private ? `<div class="notice warning">${icon('alert')}<span>Let op: deze repository is <b>openbaar</b>. Iedereen kan de uren dan inzien. Overweeg een privé-repository voor de data (zie README).</span></div>` : ''}
         <div class="row gap">
           <button class="btn btn-primary btn-lg" data-action="init:create">${icon('plus')}Opslag aanmaken</button>
+          <button class="btn btn-ghost" data-action="diag:open">${icon('info')}Rechten controleren</button>
           <button class="btn btn-ghost" data-action="app:logout">Andere repository</button>
         </div>
       </div>
@@ -83,18 +86,29 @@ export function renderInit() {
   </div>`;
 }
 
+function readLoginForm(form) {
+  const token = form.elements.token.value.trim();
+  const repo = form.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+  const branch = (form.elements.branch?.value || CONFIG.dataBranch).trim();
+  if (!token) { toast('Plak eerst je GitHub-token', 'error'); form.elements.token.focus(); return null; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Vul de repository in als organisatie/repository', 'error'); return null; }
+  const [owner, name] = repo.split('/');
+  return { mode: 'github', token, owner, repo: name, branch, remember: form.elements.remember.checked };
+}
+
 export const loginActions = {
   'login:submit': async (form) => {
-    const token = form.elements.token.value.trim();
-    const repo = form.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
-    const branch = (form.elements.branch?.value || CONFIG.dataBranch).trim();
-    if (!token) { toast('Plak eerst je GitHub-token', 'error'); return; }
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Vul de repository in als organisatie/repository', 'error'); return; }
-    const [owner, name] = repo.split('/');
+    const v = readLoginForm(form);
+    if (!v) return;
     const btn = form.querySelector('button[type=submit]');
-    await busy(btn, () => boot({ mode: 'github', token, owner, repo: name, branch, remember: form.elements.remember.checked }));
+    await busy(btn, () => boot(v));
   },
   'login:demo': () => boot({ mode: 'demo', remember: true }),
+  'login:test': (btn) => {
+    const form = btn.closest('form');
+    const v = readLoginForm(form);
+    if (v) openDiagnostics({ session: v });
+  },
   'init:create': async (btn) => {
     await busy(btn, async () => {
       try {
@@ -103,8 +117,9 @@ export const loginActions = {
         location.hash = '#/projecten';
         render();
       } catch (e) {
-        toast(e.message, 'error');
-        if (e.code === 'auth') { disconnect(); render(); }
+        if (e.code === 'auth') { disconnect(); render(); toast(e.message, 'error'); return; }
+        if (['forbidden', 'sso', 'empty', 'notfound'].includes(e.code)) openDiagnostics();
+        else toast(e.message, 'error');
       }
     });
   },

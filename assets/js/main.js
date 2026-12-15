@@ -17,6 +17,15 @@ import activity from './views/activity.js';
 import reports from './views/reports.js';
 import settings from './views/settings.js';
 import { renderLogin, renderInit, loginActions } from './views/login.js';
+import { openDiagnostics } from './views/diagnose.js';
+
+// Niet in een frame laten openen (bescherming tegen clickjacking)
+if (window.top !== window.self) {
+  const a = document.createElement('a');
+  a.href = location.href; a.target = '_top'; a.textContent = 'Deze app kan niet in een frame worden geopend — open hem in een eigen venster';
+  document.body.replaceChildren(a);
+  throw new Error('framed');
+}
 
 const ROUTES = [
   { re: /^\/?$/, view: dashboard, nav: 'dashboard' },
@@ -47,6 +56,7 @@ const actions = {
   'entry:new': (el) => openEntryModal(null, { projectId: el.dataset.project || '', date: el.dataset.date || '' }),
   'entry:edit': (el) => { const e = state.db.entries.find((x) => x.id === el.dataset.id); if (e) openEntryModal(e); },
   'chart:table': (el) => tableToggleHandler(el),
+  'diag:open': () => openDiagnostics(),
   'nav:toggle': () => document.body.classList.toggle('nav-open'),
   'sync:now': async () => { await syncNow({ quiet: false }); toast('Bijgewerkt met de laatste wijzigingen', 'success', { timeout: 1800 }); },
   'app:logout': () => { disconnect(); location.hash = '#/'; render(); },
@@ -69,9 +79,9 @@ document.addEventListener('click', handle('click'));
 document.addEventListener('change', handle('change'));
 document.addEventListener('input', handle('input'));
 document.addEventListener('submit', (ev) => {
+  ev.preventDefault(); // formulieren worden nooit "echt" verstuurd
   const el = ev.target.closest('[data-on-submit]');
   if (!el) return;
-  ev.preventDefault();
   const fn = actions[el.getAttribute('data-on-submit')];
   if (fn) Promise.resolve(fn(el, ev)).catch((e) => toast(e.message || String(e), 'error'));
 });
@@ -113,6 +123,7 @@ function shellHtml() {
           <div class="user-chip" title="Ingelogd als @${esc(state.user?.login || '')}">${avatar(state.user?.login, { size: 32, title: false })}<span class="user-name">${esc(personName(state.user?.login))}<small>@${esc(state.user?.login || '')}</small></span></div>
         </div>
       </header>
+      <div id="banner"></div>
       <main id="main" tabindex="-1"></main>
     </div>
   </div>`;
@@ -178,6 +189,12 @@ export function render() {
 function updateChrome() {
   const pill = document.getElementById('timer-pill');
   if (pill) pill.innerHTML = timerPillHtml();
+  const banner = document.getElementById('banner');
+  if (banner) {
+    banner.innerHTML = state.readOnly
+      ? `<div class="banner">${icon('lock')}<span><b>Alleen-lezen.</b> Je kunt alles bekijken, maar opslaan lukt nog niet${state.readOnly.code === 'role' ? ': je account heeft alleen leesrechten' : state.readOnly.code === 'sso' ? ': je token is nog niet geautoriseerd voor single sign-on' : ''}.</span><button class="btn btn-sm btn-gold" data-action="diag:open">${icon('info')}Wat kan ik doen?</button></div>`
+      : '';
+  }
   const ind = document.getElementById('sync-ind');
   if (ind) { const s = syncHtml(); ind.className = `sync sync-${s.cls}`; ind.innerHTML = s.html; ind.title = s.title; }
 }
@@ -228,7 +245,11 @@ export async function boot(session) {
     state.ready = false;
     if (e.code === 'auth') disconnect();
     render();
-    toast(e.message || 'Inloggen mislukt', 'error');
+    if (session.mode === 'github' && ['notfound', 'forbidden', 'sso', 'empty'].includes(e.code)) {
+      openDiagnostics({ session });
+    } else {
+      toast(e.message || 'Inloggen mislukt', 'error', session.mode === 'github' && e.code !== 'offline' ? { action: { label: 'Controleren', run: () => openDiagnostics({ session }) } } : {});
+    }
     return false;
   }
   return true;

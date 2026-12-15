@@ -13,6 +13,7 @@ import {
 import { progress } from '../charts.js';
 import { projectStats } from '../stats.js';
 import { myTimer } from '../timer.js';
+import { guardWrite } from './diagnose.js';
 
 const view = { q: '', status: 'open', layout: 'cards' };
 
@@ -149,6 +150,7 @@ function milestoneRow(m = {}) {
 }
 
 export function openProjectModal(project = null) {
+  if (!guardWrite()) return;
   const editing = !!project;
   const p = project || {
     name: '', code: nextProjectCode(), client: '', description: '', status: 'actief', color: nextProjectColor(),

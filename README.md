@@ -37,6 +37,11 @@ Projectplanner en urenregistratie voor ons team, in MVGM-stijl. Draait **volledi
 4. **Inloggen.** Open de app, plak je token en klik *Inloggen*. De repository wordt automatisch herkend uit het adres.
 5. **Opslag aanmaken.** De eerste keer vraagt de app om de opslag aan te maken. Dit maakt een aparte branch `planner-data` aan. Dit hoeft maar één keer, door één persoon.
 
+### Lukt inloggen of opslaan niet?
+Klik op het inlogscherm op **Eerst testen wat dit token mag**, of in de app op *Instellingen → Verbinding & rechten controleren*. De app controleert stap voor stap: token, toegang tot de repository, je eigen rechten, de data-branch en of het token mag schrijven (met een test die niets zichtbaars wijzigt). Je ziet direct **wat je nu kunt** (bekijken, opslaan, opslag aanmaken) en per probleem wat je moet doen. Moet een beheerder iets regelen, dan kun je een kant-en-klaar bericht voor die beheerder kopiëren.
+
+Heeft je token (nog) geen schrijfrechten, dan werkt de app in **alleen-lezen**: je kunt alles bekijken, en een balk bovenin legt uit hoe je verder komt.
+
 ### Teamleden toevoegen
 Geef collega's **Write**-toegang tot de repository (*Settings → Collaborators and teams*). Daarna maken ze hun eigen token (stap 3) en loggen in. Hun naam en avatar komen automatisch van GitHub; de weergavenaam kun je aanpassen onder *Instellingen → Teamleden*.
 
@@ -80,9 +85,24 @@ branch planner-data
 
 ## Veiligheid
 
+In de app staat onder *Instellingen → Beveiliging* een actueel overzicht van wat afgeschermd is en waar je op moet letten.
+
+**Wat kunnen mensen van buitenaf?**
+- De app-pagina openen: ze zien het inlogscherm en kunnen de demo met fictieve data bekijken. In de app-bestanden zelf staat geen echte data.
+- Zonder token met toegang tot de repository kunnen ze **niets lezen en niets wijzigen** in de planner, mits de data in een **privé**-repository staat. Staat de data in een openbare repository, dan kan iedereen de data-branch lezen via github.com (maar niet wijzigen).
+- Wijzigen kan alleen met een persoonlijk token van een GitHub-account met schrijfrechten. Elke wijziging is een commit op naam.
+
+**Ingebouwde beveiliging**
+- Strikte *Content Security Policy*: de app laadt alleen eigen scripts, voert ingevoerde tekst nooit als code uit, en kan uitsluitend met `api.github.com` communiceren.
+- Kan niet in een frame van een andere site worden geladen; vraagt zoekmachines de pagina niet te indexeren; stuurt geen referrer mee.
+- Lettertypes en alle code staan lokaal: er worden geen externe diensten aangeroepen.
+
+**Aandachtspunten**
 - Je token wordt alleen in je eigen browser bewaard en gaat uitsluitend naar `api.github.com`.
 - Gebruik een **fine-grained token** met alleen toegang tot deze ene repository en alleen *Contents: Read and write*. Zet een vervaldatum.
-- Alle GitHub Pages-sites van dezelfde organisatie delen hetzelfde domein (`organisatie.github.io`). Op een gedeelde of openbare computer: zet *Ingelogd blijven* uit, dan verdwijnt het token als je het tabblad sluit. Een eigen (sub)domein voor Pages voorkomt dit helemaal.
+- Alle GitHub Pages-sites van dezelfde organisatie delen hetzelfde domein (`organisatie.github.io`) en daarmee de browseropslag. Laat alleen vertrouwde collega's Pages-sites publiceren in de organisatie, of geef de app een eigen (sub)domein.
+- Op een gedeelde computer: zet *Ingelogd blijven* uit (of kies in *Instellingen → Beveiliging* "Alleen voor dit tabblad bewaren"). Dan verdwijnen het token en de lokale kopie van de data zodra je het tabblad sluit.
+- Met GitHub Enterprise Cloud kun je de Pages-site privé publiceren, zodat alleen mensen met toegang tot de repository de app-pagina kunnen openen.
 - *Uitloggen* wist het token en de lokale kopie van de data uit de browser.
 - Je kunt alleen je eigen uren aanpassen of verwijderen; projecten kan iedereen met schrijfrechten beheren.
 

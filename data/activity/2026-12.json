@@ -154,6 +154,17 @@
     "weekHours",
     "workTypes"
    ]
+  },
+  {
+   "id": "ev_mxokmghre6scx9",
+   "ts": "2026-12-15T10:40:55.550Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxojmmdyckh13v",
+   "name": "KTV-enquetes",
+   "fields": [
+    "code"
+   ]
   }
  ]
 }

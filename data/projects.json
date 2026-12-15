@@ -43,7 +43,7 @@
   {
    "id": "p_mxojmmdyckh13v",
    "name": "KTV-enquetes",
-   "code": "P-KTVEnquêtes",
+   "code": "vve-KTVEnquêtes",
    "client": "MVGM VvE",
    "description": "Het automatisch laten uitsturen van de Enquêtes.",
    "status": "actief",
@@ -89,7 +89,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:13:04.055Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:13:04.055Z"
+   "updatedAt": "2026-12-15T10:40:55.550Z",
+   "updatedBy": "qpmvgm"
   },
   {
    "id": "p_mxok0jez396f2n",

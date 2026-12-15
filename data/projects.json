@@ -163,7 +163,7 @@
   {
    "id": "p_mxok9qhn87gkuk",
    "name": "Relatiebestand",
-   "code": "P-Relatiebestand",
+   "code": "VVE-Relatiebestand",
    "client": "MVGM VvE",
    "description": "",
    "status": "actief",
@@ -180,7 +180,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:31:02.436Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:31:02.436Z"
+   "updatedAt": "2026-12-15T11:00:20.778Z",
+   "updatedBy": "qpmvgm"
   },
   {
    "id": "p_mxokaywayvfx3g",

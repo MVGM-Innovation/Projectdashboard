@@ -1,4 +1,13 @@
 {
  "schema": 1,
- "timers": {}
+ "timers": {
+  "LTMVGM": {
+   "projectId": "p_mxoinm1xyzyz3r",
+   "phaseId": "ph_mxoipzs33p4epy",
+   "workType": "",
+   "description": "",
+   "startedAt": "2026-12-15T13:19:39.568Z",
+   "name": "LTMVGM"
+  }
+ }
 }

@@ -50,6 +50,17 @@
    "minutes": 405,
    "description": "Uitgezocht hoe het werkt en of het nog loopt",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxojonyi69guqy",
+   "ts": "2026-12-15T10:14:38.921Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxojmmdyckh13v",
+   "entryId": "e_mxojo6k9c40vhi",
+   "minutes": 405,
+   "description": "Uitgezocht hoe het werkt en of het nog loopt",
+   "prevMinutes": 405
   }
  ]
 }

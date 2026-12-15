@@ -11,6 +11,14 @@
     "weekHours",
     "workTypes"
    ]
+  },
+  {
+   "id": "ev_mxoinmf32q65uh",
+   "ts": "2026-12-15T09:45:50.654Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager"
   }
  ]
 }

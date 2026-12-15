@@ -1,4 +1,28 @@
 {
  "schema": 1,
- "projects": []
+ "projects": [
+  {
+   "id": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager",
+   "code": "P-VvEManager",
+   "client": "MVGM VvE",
+   "description": "Het maken van een platform waar VvE's zelf hun VvE kunnen beheren.",
+   "status": "actief",
+   "color": "#c99a2e",
+   "owner": "qpmvgm",
+   "members": [
+    "qpmvgm",
+    "LTMVGM"
+   ],
+   "startDate": "2026-10-01",
+   "endDate": "2027-09-01",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T09:45:50.654Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T09:45:50.654Z"
+  }
+ ]
 }

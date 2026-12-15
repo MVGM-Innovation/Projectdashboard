@@ -23,7 +23,7 @@ export function timerCard({ compact = false } = {}) {
         <div class="timer-display" data-tick-elapsed>${fmtElapsed(elapsedMs(t))}</div>
         <button class="btn btn-stop btn-lg" data-action="timer:stop">${icon('stop')}Stop &amp; vastleggen</button>
       </div>
-      <form class="timer-fields" onsubmit="return false">
+      <form class="timer-fields">
         <label class="field"><span>Project</span><select name="projectId" data-on-change="timercard:live-project">${projOpts(t.projectId)}</select></label>
         <label class="field"><span>Fase</span><select name="phaseId" data-on-change="timercard:live-field">${phaseOptions(t.projectId, t.phaseId)}</select></label>
         <label class="field"><span>Soort werk</span><select name="workType" data-on-change="timercard:live-field">${workTypeOptions(t.workType)}</select></label>

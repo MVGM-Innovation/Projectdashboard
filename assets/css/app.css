@@ -530,6 +530,44 @@ button.day:hover { border-color: var(--teal); background: #f4fafc; }
 .kv-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .kv-list .icon { width: 14px; height: 14px; }
 
+/* ---------- Alleen-lezen-banner ---------- */
+#banner:empty { display: none; }
+.banner { display: flex; align-items: center; gap: 12px; margin: 16px 28px 0; padding: 11px 14px; border-radius: 12px; background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-line); font-size: 13.5px; max-width: 1424px; }
+.banner > span { flex: 1; }
+.banner .icon { flex: none; }
+
+/* ---------- Diagnose & beveiliging ---------- */
+.caps { background: var(--ice-2); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.caps h3 { font-size: 14px; margin-bottom: 10px; }
+.cap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.cap { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 10px; padding: 9px 11px; font-weight: 600; font-size: 13px; border: 1px solid var(--line); }
+.cap span { display: flex; flex-direction: column; }
+.cap small { font-weight: 400; color: var(--ink-2); font-size: 11.5px; }
+.cap .icon { width: 18px; height: 18px; border-radius: 50%; padding: 2px; stroke-width: 3; color: #fff; flex: none; }
+.cap.yes .icon { background: var(--good); }
+.cap.no .icon { background: var(--critical); }
+.diag, .sec-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.diag-item, .sec-list li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line-2); }
+.diag-ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #eef2f4; color: var(--ink-3); }
+.diag-ic .icon { width: 14px; height: 14px; stroke-width: 3; }
+.s-ok .diag-ic { background: var(--good-bg); color: var(--good); }
+.s-warn .diag-ic { background: var(--warning-bg); color: var(--warning); }
+.s-fail .diag-ic { background: var(--critical-bg); color: var(--critical); }
+.s-info .diag-ic { background: var(--ice); color: var(--petrol); }
+.s-skip { opacity: .6; }
+.diag-title { font-weight: 700; color: var(--navy); }
+.diag-detail { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.diag-fix { margin-top: 8px; background: #fffaf0; border: 1px solid #f1dcae; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.s-fail .diag-fix { background: #fff7f6; border-color: #f2c6c2; }
+.diag-fix > b { display: block; margin-bottom: 4px; color: var(--navy); }
+.diag-fix ol { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.diag-fix p { margin: 0; }
+.diag-fix .icon, .diag-detail .icon { width: 13px; height: 13px; }
+.sec-btn { margin-top: 8px; }
+.link-btn { align-self: center; border: 0; background: transparent; color: var(--petrol); }
+.link-btn:hover { background: var(--ice-2); }
+.notice .btn { margin-left: 8px; }
+
 /* ---------- Modal ---------- */
 .modal-wrap { position: fixed; inset: 0; z-index: 100; background: rgba(0, 24, 46, .45); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; overflow-y: auto; animation: fade .15s ease; }
 .modal-wrap.out { opacity: 0; transition: opacity .15s; }
@@ -589,6 +627,7 @@ button.day:hover { border-color: var(--teal); background: #f4fafc; }
   .menu-btn { display: inline-grid; }
   .topbar { padding: 10px 14px; gap: 8px; }
   #main { padding: 16px 14px 40px; }
+  .banner { margin: 12px 14px 0; flex-wrap: wrap; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis.kpis-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .timer-fields { grid-template-columns: 1fr 1fr; }

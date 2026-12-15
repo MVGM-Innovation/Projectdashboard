@@ -71,6 +71,7 @@ export const state = {
   ready: false,
   needsInit: false,
   repoInfo: null,
+  readOnly: null,
 };
 
 /* ---------- Pub/sub ---------- */
@@ -207,11 +208,13 @@ export async function connect(session) {
     return;
   }
   const be = new GitHubBackend({ token: session.token, owner: session.owner, repo: session.repo, branch: session.branch || CONFIG.dataBranch });
+  be.persistCache = session.remember !== false; // "alleen dit tabblad": ook geen kopie van de data bewaren
   state.backend = be;
   const hadCache = be.restoreCache();
   state.user = await be.identify();
-  if (!hadCache) state.repoInfo = await be.repoInfo();
-  else be.repoInfo().then((i) => { state.repoInfo = i; }).catch(() => {});
+  const roleCheck = (i) => { state.repoInfo = i; state.readOnly = i.permissions && i.permissions.push === false ? { code: 'role', message: 'Je GitHub-account heeft alleen leesrechten op deze repository.' } : null; };
+  if (!hadCache) roleCheck(await be.repoInfo());
+  else be.repoInfo().then((i) => { roleCheck(i); notify('sync'); }).catch(() => {});
   if (hadCache) { applyFiles(be.files); state.ready = true; notify('data'); }
   try {
     const r = await be.sync();
@@ -261,9 +264,11 @@ async function doSave(op) {
     const r = await state.backend.commit(op.message, op.mutate);
     applyFiles(r.files);
     state.sync = { status: 'ok', last: new Date(), error: null };
+    state.readOnly = null;
     notify('data');
     return r;
   } catch (e) {
+    if (e.code === 'forbidden' || e.code === 'sso') state.readOnly = { code: e.code, message: e.message };
     state.sync = { status: e.code === 'offline' ? 'offline' : 'error', last: state.sync.last, error: e.message };
     notify('sync');
     throw e;
@@ -282,7 +287,7 @@ export function disconnect() {
   stopPolling();
   if (state.backend?.kind === 'github') state.backend.clearCache();
   clearSession();
-  state.session = null; state.backend = null; state.user = null; state.ready = false;
+  state.session = null; state.backend = null; state.user = null; state.ready = false; state.readOnly = null; state.repoInfo = null;
   applyFiles({});
 }
 

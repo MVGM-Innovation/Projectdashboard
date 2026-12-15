@@ -8,6 +8,49 @@ import { esc, sum, fmtHours, fmtDateTime, timeAgo, fmtNum } from '../util.js';
 import { icon, avatar, toast, busy, confirmDialog } from '../ui.js';
 import { exportBackup, exportEntriesCSV } from '../export.js';
 import { cardHead } from './components.js';
+import { guardWrite, openDiagnostics } from './diagnose.js';
+import { saveSession } from '../store.js';
+
+/** Beveiligingsoverzicht: wat is afgeschermd, en waar moet je op letten. */
+function securityItems() {
+  const gh = state.backend?.kind === 'github';
+  const items = [];
+  if (gh) {
+    const priv = state.repoInfo?.private;
+    const full = `${state.backend.owner}/${state.backend.repo}`;
+    items.push(priv == null
+      ? { s: 'skip', t: 'Zichtbaarheid van de data onbekend', d: 'Klik op “Verbinding & rechten controleren”.' }
+      : priv
+        ? { s: 'ok', t: 'De data staat in een privé-repository', d: `Alleen mensen met toegang tot ${esc(full)} kunnen de uren, beschrijvingen en namen lezen.` }
+        : { s: 'warn', t: 'De data staat in een openbare repository', d: `Iedereen op internet kan de uren, beschrijvingen en namen lezen via github.com (niet wijzigen). Maak ${esc(full)} privé, of zet de data in een aparte privé-repository via <code>dataRepo</code> in <code>config.js</code>.` });
+    items.push({ s: 'ok', t: 'Alleen teamleden kunnen iets wijzigen', d: `Opslaan kan alleen met een persoonlijk token van een GitHub-account met schrijfrechten op ${esc(full)}. Elke wijziging is een commit op naam — terug te zien en terug te draaien.` });
+    const type = state.backend.tokenType;
+    items.push(type === 'classic'
+      ? { s: 'warn', t: 'Je gebruikt een classic token', d: 'Een classic token met scope “repo” geeft toegang tot al jouw repositories. Gebruik liever een fine-grained token met alleen deze repository en een vervaldatum.' }
+      : { s: 'ok', t: 'Je gebruikt een fine-grained token', d: 'Het token kan alleen bij de repositories en rechten die je bij het aanmaken hebt gekozen.' });
+    const remember = !!state.session?.remember;
+    items.push(remember
+      ? { s: 'info', t: 'Je token blijft bewaard op deze computer', d: 'Handig op je eigen laptop. Op een gedeelde computer: kies “alleen dit tabblad” of log uit na gebruik.', btn: `<button class="btn btn-ghost btn-sm" data-action="security:remember" data-remember="0">Alleen voor dit tabblad bewaren</button>` }
+      : { s: 'ok', t: 'Je token wordt vergeten als je dit tabblad sluit', d: 'Veilig op gedeelde computers; je moet wel elke keer opnieuw inloggen.', btn: `<button class="btn btn-ghost btn-sm" data-action="security:remember" data-remember="1">Onthouden op deze computer</button>` });
+  }
+  items.push({ s: 'info', t: 'De app-pagina zelf is openbaar', d: 'Wie de link heeft, ziet alleen het inlogscherm en kan de demo met fictieve data openen. In de app-bestanden staat geen echte data. Met GitHub Enterprise Cloud kun je de Pages-site ook privé publiceren.' });
+  if (/\.github\.io$/i.test(location.hostname)) {
+    items.push({ s: 'info', t: `Gedeeld domein ${esc(location.hostname)}`, d: 'Alle Pages-sites van deze organisatie delen dit domein, en daarmee de browseropslag waarin je token staat. Laat alleen vertrouwde collega’s Pages-sites publiceren in deze organisatie, of geef de app een eigen (sub)domein.' });
+  } else {
+    items.push({ s: 'ok', t: `Eigen domein ${esc(location.hostname)}`, d: 'De browseropslag van de app wordt met geen enkele andere site gedeeld.' });
+  }
+  const csp = !!document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+  items.push(csp
+    ? { s: 'ok', t: 'Strikte beveiligingsregels (CSP) actief', d: 'De app laadt geen scripts van andere sites en kan alleen met api.github.com praten. Ingevoerde tekst wordt nooit als code uitgevoerd.' }
+    : { s: 'warn', t: 'Beveiligingsregels (CSP) ontbreken', d: 'Zet de meta-tag Content-Security-Policy terug in index.html.' });
+  items.push({ s: 'ok', t: 'Niet vindbaar in zoekmachines', d: 'De app vraagt zoekmachines de pagina niet te indexeren.' });
+  return items;
+}
+
+function securityHtml() {
+  const ic = { ok: 'check', warn: 'alert', info: 'info', skip: 'minus' };
+  return `<ul class="sec-list">${securityItems().map((x) => `<li class="s-${x.s}"><span class="diag-ic">${icon(ic[x.s])}</span><div><div class="diag-title">${x.t}</div><div class="diag-detail">${x.d}</div>${x.btn ? `<div class="sec-btn">${x.btn}</div>` : ''}</div></li>`).join('')}</ul>`;
+}
 
 export default {
   title: 'Instellingen',
@@ -42,10 +85,15 @@ export default {
           </dl>
           ${state.repoInfo && !state.repoInfo.private ? `<div class="notice warning">${icon('alert')}<span>Deze repository is openbaar: iedereen kan de uren en beschrijvingen inzien. Zet de data liever in een privé-repository (zie README → ‘Privé data’).</span></div>` : ''}
           <div class="row gap-s wrap">
-            ${!isDemo() ? `<button class="btn btn-ghost" data-action="settings:sync">${icon('refresh')}Nu synchroniseren</button>` : ''}
+            ${!isDemo() ? `<button class="btn btn-primary" data-action="diag:open">${icon('check')}Verbinding &amp; rechten controleren</button><button class="btn btn-ghost" data-action="settings:sync">${icon('refresh')}Nu synchroniseren</button>` : ''}
             <button class="btn btn-ghost" data-action="app:logout">${icon('logout')}${isDemo() ? 'Demo verlaten' : 'Uitloggen'}</button>
           </div>
         </div>
+      </section>
+
+      <section class="card">
+        ${cardHead('Beveiliging', '', 'Wie kan wat zien en doen? Groen = in orde, oranje = aandachtspunt.')}
+        ${securityHtml()}
       </section>
 
       <section class="card">
@@ -86,6 +134,7 @@ export default {
   },
   actions: {
     'settings:save': async (form) => {
+      if (!guardWrite()) return;
       const btn = form.querySelector('button[type=submit]');
       const workTypes = form.elements.workTypes.value.split('\n').map((x) => x.trim()).filter(Boolean);
       await busy(btn, async () => {
@@ -97,12 +146,22 @@ export default {
     },
     'settings:sync': async (el) => { await busy(el, () => syncNow({ quiet: false })); rerender(); toast('Gesynchroniseerd', 'success', { timeout: 1600 }); },
     'settings:rename': async (el) => {
+      if (!guardWrite()) return;
       const login = el.dataset.login;
       const name = prompt(`Weergavenaam voor @${login}:`, personName(login));
       if (name == null || !name.trim()) return;
       try { await save(ops.renameMember(login, name.trim())); toast('Naam bijgewerkt', 'success'); } catch (e) { toast(e.message, 'error'); }
     },
     'settings:backup': () => exportBackup(),
+    'security:remember': (el) => {
+      const remember = el.dataset.remember === '1';
+      state.session = { ...state.session, remember };
+      saveSession(state.session);
+      if (state.backend?.kind === 'github') { state.backend.persistCache = remember; if (remember) state.backend.persist(); else state.backend.clearCache(); }
+      toast(remember ? 'Je blijft ingelogd op deze computer' : 'Je token wordt vergeten als je dit tabblad sluit', 'success');
+      rerender();
+    },
+    'diag:settings': () => openDiagnostics(),
     'settings:csv': () => exportEntriesCSV(state.db.entries, 'alle-uren'),
     'settings:reset-demo': async () => {
       if (!(await confirmDialog({ title: 'Demodata opnieuw genereren?', message: 'Alles wat je in de demo hebt aangepast gaat verloren.', confirmLabel: 'Opnieuw genereren', danger: true }))) return;

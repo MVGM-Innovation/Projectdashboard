@@ -15,6 +15,7 @@ import { exportEntriesCSV, printReport } from '../export.js';
 import { entriesTable, activityList, cardHead, kpi } from './components.js';
 import { openProjectModal } from './projects.js';
 import { ganttHtml } from './planning.js';
+import { guardWrite } from './diagnose.js';
 
 const view = { tab: 'overzicht', user: '', range: 'alles' };
 let lastId = null;
@@ -166,6 +167,7 @@ export default {
       exportEntriesCSV(list, `uren-${(p.code || p.name).replace(/[^\w-]+/g, '-').toLowerCase()}`);
     },
     'milestone:toggle': async (el) => {
+      if (!guardWrite()) return;
       try { await save(ops.toggleMilestone(el.dataset.project, el.dataset.id)); } catch (e) { toast(e.message, 'error'); }
     },
     'project:print': (el) => printProject(projectById(el.dataset.id)),

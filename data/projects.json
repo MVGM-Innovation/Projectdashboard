@@ -135,6 +135,28 @@
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:28:06.748Z",
    "updatedBy": "qpmvgm"
+  },
+  {
+   "id": "p_mxok87dtc2zvgx",
+   "name": "Notula - API Twinq doorontwikkeling",
+   "code": "VVE_Notulen",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "actief",
+   "color": "#e07b39",
+   "owner": "nvmvgm",
+   "members": [
+    "nvmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:29:51.008Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:29:51.008Z"
   }
  ]
 }

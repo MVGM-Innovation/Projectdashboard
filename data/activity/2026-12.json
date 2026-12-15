@@ -1,0 +1,16 @@
+{
+ "schema": 1,
+ "events": [
+  {
+   "id": "ev_mxoi77eyqe9ptn",
+   "ts": "2026-12-15T09:33:04.714Z",
+   "user": "qpmvgm",
+   "type": "settings.update",
+   "fields": [
+    "teamName",
+    "weekHours",
+    "workTypes"
+   ]
+  }
+ ]
+}

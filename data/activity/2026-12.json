@@ -288,6 +288,17 @@
    "minutes": 60,
    "description": "Planner ingericht",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxotbuboyv44yf",
+   "ts": "2026-12-15T14:44:36.804Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxotbtzhh0hozg",
+   "minutes": 240,
+   "description": "Eigen dashboard gebouwd op GitHub",
+   "source": "handmatig"
   }
  ]
 }

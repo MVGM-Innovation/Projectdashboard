@@ -26,6 +26,19 @@
    "minutes": 60,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T14:44:06.484Z"
+  },
+  {
+   "id": "e_mxotbtzhh0hozg",
+   "source": "handmatig",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": null,
+   "workType": "",
+   "description": "Eigen dashboard gebouwd op GitHub",
+   "start": "2026-12-14T08:00:00.000Z",
+   "end": "2026-12-14T12:00:00.000Z",
+   "minutes": 240,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T14:44:36.804Z"
   }
  ]
 }

@@ -13,6 +13,19 @@
    "minutes": 180,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T10:17:48.359Z"
+  },
+  {
+   "id": "e_mxot90968rcg31",
+   "source": "handmatig",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": null,
+   "workType": "Analyse",
+   "description": "Analyse gedaan wat we kunnen gebruiken",
+   "start": "2026-11-27T08:00:00.000Z",
+   "end": "2026-11-27T10:00:00.000Z",
+   "minutes": 120,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T14:42:24.974Z"
   }
  ]
 }

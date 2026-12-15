@@ -255,6 +255,17 @@
    "fields": [
     "code"
    ]
+  },
+  {
+   "id": "ev_mxot90lr5posl9",
+   "ts": "2026-12-15T14:42:24.974Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxot90968rcg31",
+   "minutes": 120,
+   "description": "Analyse gedaan wat we kunnen gebruiken",
+   "source": "handmatig"
   }
  ]
 }

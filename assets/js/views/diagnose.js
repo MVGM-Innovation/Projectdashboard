@@ -19,12 +19,14 @@ function describe(c, r) {
   const full = `${owner}/${esc(r.repo)}`;
   const orgSettings = 'https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization';
   const fine = r.tokenType === 'fine-grained';
+  const app = r.tokenType === 'github-app';
+  const appFix = `<li>Is de GitHub App van de Projectplanner geïnstalleerd op <b>${esc(r.repo)}</b>? Een beheerder van ${owner} controleert dit via <i>Organization settings → GitHub Apps → Configure → Repository access</i>.</li>`;
   const ssoFix = (url) => (url
     ? `<p>Klik op ${link(url, 'Token autoriseren voor ' + r.owner)} en log in via jullie single sign-on. Probeer daarna opnieuw.</p>`
     : `<ol><li>Ga naar ${link(r.tokenType === 'classic' ? CLASSIC_LIST : TOKEN_LIST, 'je tokens op GitHub')}.</li><li>Kies bij je token <b>Configure SSO</b> → <b>${owner}</b> → <b>Authorize</b>.</li><li>Probeer daarna opnieuw.</li></ol>`);
   switch (c.key) {
     case 'token':
-      if (c.status === 'ok') return { title: `Token geldig — je bent @${esc(c.login)}`, detail: fine ? 'Fine-grained token (aanbevolen: alleen toegang tot wat je hebt geselecteerd).' : r.tokenType === 'classic' ? `Classic token${r.scopes != null ? ` met scopes: ${esc(r.scopes || 'geen')}` : ''}.` : '' };
+      if (c.status === 'ok') return { title: `Ingelogd als @${esc(c.login)}`, detail: app ? 'Via “Inloggen met GitHub”: het token is van jouw eigen account, verloopt automatisch en kan alleen bij repositories waar de Projectplanner-app op staat.' : fine ? 'Fine-grained token (aanbevolen: alleen toegang tot wat je hebt geselecteerd).' : r.tokenType === 'classic' ? `Classic token${r.scopes != null ? ` met scopes: ${esc(r.scopes || 'geen')}` : ''}.` : '' };
       if (c.code === 'offline') return { title: 'Geen verbinding met GitHub', detail: 'Controleer je internetverbinding (of een bedrijfsfirewall die api.github.com blokkeert).', fix: '' };
       return { title: 'Token wordt niet geaccepteerd', detail: `GitHub: “${esc(c.message)}”`, fix: `<p>Het token is verkeerd gekopieerd, verlopen of ingetrokken. ${link(TOKEN_NEW, 'Maak een nieuw token')} en log opnieuw in.</p>` };
     case 'scope':
@@ -37,7 +39,7 @@ function describe(c, r) {
         detail: c.message ? `GitHub: “${esc(c.message)}”` : '',
         fix: `<ol>
           <li>Klopt de naam? Open ${link(`https://github.com/${r.owner}/${r.repo}`, `${r.owner}/${r.repo}`)} — zie je de repository zelf wel?</li>
-          ${fine ? `<li>Bij je token: <b>Resource owner</b> moet <b>${owner}</b> zijn, en bij <b>Repository access</b> moet <b>${esc(r.repo)}</b> geselecteerd zijn (${link(TOKEN_LIST, 'tokens bekijken')}).</li>
+          ${app ? `${appFix}<li>Gebruikt ${owner} single sign-on? Log eerst in via jullie SSO en log daarna opnieuw in bij de planner.</li>` : fine ? `<li>Bij je token: <b>Resource owner</b> moet <b>${owner}</b> zijn, en bij <b>Repository access</b> moet <b>${esc(r.repo)}</b> geselecteerd zijn (${link(TOKEN_LIST, 'tokens bekijken')}).</li>
           <li>Wacht je token nog op goedkeuring? Tot een beheerder van ${owner} het goedkeurt, kan het geen privé-repositories openen. Beheerders vinden het onder <i>Organization settings → Personal access tokens → Pending requests</i> (${link(orgSettings, 'uitleg')}).</li>` : '<li>Heeft het token de scope <b>repo</b>?</li>'}
         </ol>`,
       };
@@ -58,7 +60,13 @@ function describe(c, r) {
       return {
         title: 'Je token mag niet schrijven',
         detail: c.message ? `GitHub: “${esc(c.message)}”` : '',
-        fix: fine
+        fix: app
+          ? `<ol>
+              <li>Heeft je eigen account schrijfrechten? (zie de stap “rechten van je account” hierboven)</li>
+              <li>Heeft de GitHub App van de Projectplanner bij <b>Repository permissions → Contents</b> de waarde <b>Read and write</b>? Na het wijzigen van rechten moet een beheerder van ${owner} de nieuwe rechten goedkeuren bij de installatie.</li>
+              ${appFix}
+            </ol>`
+          : fine
           ? `<ol>
               <li>Controleer bij ${link(TOKEN_LIST, 'je token')}: <b>Repository permissions → Contents</b> moet <b>Read and write</b> zijn (niet alleen Read).</li>
               <li>Staat dat goed? Dan wacht je token waarschijnlijk op <b>goedkeuring</b> door een beheerder van ${owner}: <i>Organization settings → Personal access tokens → Pending requests</i> (${link(orgSettings, 'uitleg')}). Je krijgt een e-mail zodra het is goedgekeurd.</li>
@@ -80,7 +88,7 @@ function resultHtml(r) {
   const cap = (ok, label, note = '') => `<div class="cap ${ok ? 'yes' : 'no'}">${icon(ok ? 'check' : 'x')}<span>${label}${note ? `<small>${note}</small>` : ''}</span></div>`;
   const branchMissing = r.checks.find((c) => c.key === 'branch')?.status === 'warn';
   const needsAdmin = r.checks.some((c) => c.key === 'role' && c.status === 'fail')
-    || (r.tokenType === 'fine-grained' && r.checks.some((c) => (c.key === 'write' || c.key === 'repo') && c.status === 'fail' && c.code !== 'sso' && c.code !== 'empty' && c.code !== 'offline' && c.code !== 'auth'));
+    || ((r.tokenType === 'fine-grained' || r.tokenType === 'github-app') && r.checks.some((c) => (c.key === 'write' || c.key === 'repo') && c.status === 'fail' && c.code !== 'sso' && c.code !== 'empty' && c.code !== 'offline' && c.code !== 'auth'));
   return `
     <div class="caps">
       <h3>Wat kun je nu?</h3>
@@ -106,6 +114,7 @@ function adminMessage(r) {
   const asks = [];
   if (r.checks.some((c) => c.key === 'role' && c.status === 'fail')) asks.push(`mijn GitHub-account @${login} Write-toegang geven tot de repository ${r.owner}/${r.repo} (Settings → Collaborators and teams)`);
   if (r.tokenType === 'fine-grained') asks.push(`mijn fine-grained token voor de Projectplanner goedkeuren (Organization settings → Personal access tokens → Pending requests)`);
+  if (r.tokenType === 'github-app') asks.push(`controleren of de GitHub App van de Projectplanner op de repository ${r.repo} is geïnstalleerd met de rechten Contents: Read and write (Organization settings → GitHub Apps → Configure)`);
   return `Hoi,\n\nIk wil de Projectplanner gebruiken in ${r.owner}/${r.repo}. Zou je ${asks.map((a, i) => `${asks.length > 1 ? `(${i + 1}) ` : ''}${a}`).join(' en ')}?\n\nDank je!\n${state.user?.name || login}`;
 }
 

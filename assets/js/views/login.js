@@ -5,42 +5,25 @@ import { esc } from '../util.js';
 import { icon, busy, toast } from '../ui.js';
 import { boot, render } from '../main.js';
 import { openDiagnostics } from './diagnose.js';
+import { oauthEnabled, startOAuth } from '../auth-oauth.js';
 
 export function renderLogin() {
   const det = detectRepo();
   const repoVal = det ? `${det.owner}/${det.repo}` : '';
   const tokenUrl = 'https://github.com/settings/personal-access-tokens/new';
-  return `<div class="login">
-    <section class="login-hero">
-      <div class="login-brand"><span class="brand-org">${esc(CONFIG.orgName)}</span><span class="brand-sep"></span><span class="brand-app">${esc(CONFIG.appName)}</span></div>
-      <h1>Grip op projecten, uren en planning.</h1>
-      <ul class="login-points">
-        <li>${icon('clock')}<span><b>Timer per project</b> — zie wie wanneer waaraan werkte, met een korte beschrijving.</span></li>
-        <li>${icon('gantt')}<span><b>Globale planning</b> — fasen, mijlpalen en een prognose van de einddatum.</span></li>
-        <li>${icon('activity')}<span><b>Activiteit</b> — een overzicht zoals de GitHub-historie: wie logde wat en wanneer.</span></li>
-        <li>${icon('report')}<span><b>Rapportages</b> — exporteer naar Excel (CSV) of PDF.</span></li>
-      </ul>
-      <p class="login-foot">${icon('lock')}<span>Je gegevens blijven in jullie eigen GitHub-repository. Er is geen externe server.</span></p>
-    </section>
-    <section class="login-panel">
-      <form class="card login-card form" data-on-submit="login:submit" novalidate>
-        <h2>Inloggen met GitHub</h2>
-        <p class="muted">Gebruik een persoonlijk GitHub-token. Je naam en avatar komen automatisch uit je GitHub-account.</p>
-        <label class="field"><span>Persoonlijk GitHub-token</span>
-          <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required autofocus>
-        </label>
-        <label class="field"><span>Repository met de data</span>
+  const oauth = oauthEnabled();
+  const repoField = `<label class="field"><span>Repository met de data</span>
           <input type="text" name="repo" value="${esc(repoVal)}" placeholder="organisatie/repository" spellcheck="false" required>
           ${det && !det.fromConfig ? '<small class="hint">Automatisch herkend uit het adres van deze pagina.</small>' : ''}
+        </label>`;
+  const branchField = `<label class="field"><span>Data-branch</span><input type="text" name="branch" value="${esc(CONFIG.dataBranch)}" spellcheck="false"></label>`;
+  const tokenInputs = `
+        <label class="field"><span>Persoonlijk GitHub-token</span>
+          <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"${oauth ? '' : ' required autofocus'}>
         </label>
-        <details class="advanced"><summary>Geavanceerd</summary>
-          <label class="field"><span>Data-branch</span><input type="text" name="branch" value="${esc(CONFIG.dataBranch)}" spellcheck="false"></label>
-        </details>
-        <label class="check"><input type="checkbox" name="remember" checked><span>Ingelogd blijven op deze computer</span></label>
-        <button class="btn btn-primary btn-lg btn-block" type="submit">${icon('github')}Inloggen</button>
-        <button class="btn btn-ghost btn-sm link-btn" type="button" data-action="login:test">${icon('check')}Eerst testen wat dit token mag</button>
-        <div class="or"><span>of</span></div>
-        <button class="btn btn-ghost btn-block" type="button" data-action="login:demo">${icon('play')}Bekijk de demo met voorbeelddata</button>
+        <button class="btn ${oauth ? 'btn-ghost' : 'btn-primary btn-lg'} btn-block" type="submit">${icon('github')}Inloggen${oauth ? ' met token' : ''}</button>
+        <button class="btn btn-ghost btn-sm link-btn" type="button" data-action="login:test">${icon('check')}Eerst testen wat dit token mag</button>`;
+  const howto = `
         <details class="howto">
           <summary>${icon('info')}Hoe maak ik een token? (2 minuten)</summary>
           <ol>
@@ -51,8 +34,42 @@ export function renderLogin() {
             <li>Zet bij <b>Permissions → Repository permissions → Contents</b> op <b>Read and write</b>.</li>
             <li>Klik <b>Generate token</b>, kopieer het en plak het hierboven.</li>
           </ol>
-          <p class="hint">Het token wordt alleen in deze browser bewaard en direct naar api.github.com gestuurd. Gebruik je een gedeelde computer? Zet dan ‘Ingelogd blijven’ uit.</p>
-        </details>
+          <p class="hint">Een token is persoonlijk: deel het nooit. Wie jouw token gebruikt, werkt in de planner onder jouw naam.</p>
+        </details>`;
+  return `<div class="login">
+    <section class="login-hero">
+      <div class="login-brand"><span class="brand-org">${esc(CONFIG.orgName)}</span><span class="brand-sep"></span><span class="brand-app">${esc(CONFIG.appName)}</span></div>
+      <h1>Grip op projecten, uren en planning.</h1>
+      <ul class="login-points">
+        <li>${icon('clock')}<span><b>Timer per project</b> — zie wie wanneer waaraan werkte, met een korte beschrijving.</span></li>
+        <li>${icon('gantt')}<span><b>Globale planning</b> — fasen, mijlpalen en een prognose van de einddatum.</span></li>
+        <li>${icon('activity')}<span><b>Activiteit</b> — een overzicht zoals de GitHub-historie: wie logde wat en wanneer.</span></li>
+        <li>${icon('report')}<span><b>Rapportages</b> — exporteer naar Excel (CSV) of PDF.</span></li>
+      </ul>
+      <p class="login-foot">${icon('lock')}<span>Je gegevens blijven in jullie eigen GitHub-repository.</span></p>
+    </section>
+    <section class="login-panel">
+      <form class="card login-card form" data-on-submit="login:submit" novalidate>
+        <h2>Inloggen</h2>
+        ${oauth ? `
+        <p class="muted">Log in met je <b>eigen</b> GitHub-account. Je naam en avatar komen automatisch van GitHub, en alles wat je opslaat staat op jouw naam.</p>
+        <button class="btn btn-primary btn-lg btn-block" type="button" data-action="login:github">${icon('github')}Inloggen met GitHub</button>
+        <button class="btn btn-ghost btn-sm link-btn" type="button" data-action="login:github-switch">${icon('users')}Met een ander GitHub-account inloggen</button>
+        <label class="check"><input type="checkbox" name="remember"><span>Ingelogd blijven op deze computer <small class="muted">(alleen op je eigen laptop)</small></span></label>
+        <details class="advanced"><summary>Geavanceerd</summary>${repoField}${branchField}</details>
+        <div class="or"><span>of</span></div>
+        <button class="btn btn-ghost btn-block" type="button" data-action="login:demo">${icon('play')}Bekijk de demo met voorbeelddata</button>
+        <details class="advanced token-alt"><summary>Inloggen met een persoonlijk token (alternatief)</summary><div class="form">${tokenInputs}${howto}</div></details>
+        ` : `
+        <p class="muted">Gebruik je <b>eigen</b> persoonlijke GitHub-token. Je naam en avatar komen automatisch uit je GitHub-account.</p>
+        ${tokenInputs}
+        ${repoField}
+        <details class="advanced"><summary>Geavanceerd</summary>${branchField}</details>
+        <label class="check"><input type="checkbox" name="remember" checked><span>Ingelogd blijven op deze computer <small class="muted">(alleen op je eigen laptop)</small></span></label>
+        <div class="or"><span>of</span></div>
+        <button class="btn btn-ghost btn-block" type="button" data-action="login:demo">${icon('play')}Bekijk de demo met voorbeelddata</button>
+        ${howto}
+        `}
       </form>
     </section>
   </div>`;
@@ -86,14 +103,36 @@ export function renderInit() {
   </div>`;
 }
 
-function readLoginForm(form) {
-  const token = form.elements.token.value.trim();
+function readRepo(form) {
   const repo = form.elements.repo.value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
   const branch = (form.elements.branch?.value || CONFIG.dataBranch).trim();
-  if (!token) { toast('Plak eerst je GitHub-token', 'error'); form.elements.token.focus(); return null; }
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Vul de repository in als organisatie/repository', 'error'); return null; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    form.querySelector('details.advanced')?.setAttribute('open', '');
+    toast('Vul de repository in als organisatie/repository', 'error');
+    form.elements.repo.focus();
+    return null;
+  }
   const [owner, name] = repo.split('/');
-  return { mode: 'github', token, owner, repo: name, branch, remember: form.elements.remember.checked };
+  return { owner, repo: name, branch, remember: form.elements.remember.checked };
+}
+
+function readLoginForm(form) {
+  const token = form.elements.token.value.trim();
+  if (!token) {
+    form.querySelector('details.token-alt')?.setAttribute('open', '');
+    toast('Plak eerst je GitHub-token', 'error');
+    form.elements.token.focus();
+    return null;
+  }
+  const r = readRepo(form);
+  return r ? { mode: 'github', auth: 'token', token, ...r } : null;
+}
+
+async function githubLogin(btn, switchAccount) {
+  const form = btn.closest('form');
+  const r = readRepo(form);
+  if (!r) return;
+  await busy(btn, () => startOAuth({ ...r, switchAccount, returnHash: location.hash || '' }));
 }
 
 export const loginActions = {
@@ -101,8 +140,10 @@ export const loginActions = {
     const v = readLoginForm(form);
     if (!v) return;
     const btn = form.querySelector('button[type=submit]');
-    await busy(btn, () => boot(v));
+    await busy(btn, () => boot(v, { fresh: true }));
   },
+  'login:github': (btn) => githubLogin(btn, false),
+  'login:github-switch': (btn) => githubLogin(btn, true),
   'login:demo': () => boot({ mode: 'demo', remember: true }),
   'login:test': (btn) => {
     const form = btn.closest('form');

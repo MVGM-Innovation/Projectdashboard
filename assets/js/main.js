@@ -18,6 +18,7 @@ import reports from './views/reports.js';
 import settings from './views/settings.js';
 import { renderLogin, renderInit, loginActions } from './views/login.js';
 import { openDiagnostics } from './views/diagnose.js';
+import { oauthEnabled, startOAuth, completeOAuthIfPresent } from './auth-oauth.js';
 
 // Niet in een frame laten openen (bescherming tegen clickjacking)
 if (window.top !== window.self) {
@@ -59,7 +60,30 @@ const actions = {
   'diag:open': () => openDiagnostics(),
   'nav:toggle': () => document.body.classList.toggle('nav-open'),
   'sync:now': async () => { await syncNow({ quiet: false }); toast('Bijgewerkt met de laatste wijzigingen', 'success', { timeout: 1800 }); },
-  'app:logout': () => { disconnect(); location.hash = '#/'; render(); },
+  'app:logout': () => {
+    const wasOauth = state.session?.auth === 'oauth';
+    disconnect();
+    location.hash = '#/';
+    render();
+    toast(wasOauth ? 'Uitgelogd. Op een gedeelde computer: log ook uit op github.com, of kies “Met een ander GitHub-account inloggen”.' : 'Uitgelogd', 'info', { timeout: 6000 });
+  },
+  'app:switch': async () => {
+    const s = state.session;
+    disconnect();
+    if (oauthEnabled() && s?.mode === 'github') {
+      await startOAuth({ owner: s.owner, repo: s.repo, branch: s.branch, remember: false, switchAccount: true });
+      return;
+    }
+    location.hash = '#/';
+    render();
+    toast('Log in met je eigen GitHub-account of je eigen token', 'info');
+  },
+  'usermenu:toggle': (el) => {
+    const menu = el.parentElement.querySelector('.menu');
+    const open = menu.hidden;
+    menu.hidden = !open;
+    el.setAttribute('aria-expanded', String(open));
+  },
 };
 for (const r of ROUTES) Object.assign(actions, r.view.actions || {});
 
@@ -75,6 +99,12 @@ function handle(type) {
     Promise.resolve(fn(el, ev)).catch((e) => { console.error(e); toast(e.message || String(e), 'error'); });
   };
 }
+document.addEventListener('click', (ev) => {
+  // gebruikersmenu sluiten bij klikken ernaast
+  const m = document.querySelector('.user-menu .menu:not([hidden])');
+  if (m && !ev.target.closest('.user-menu')) { m.hidden = true; m.parentElement.querySelector('.user-chip')?.setAttribute('aria-expanded', 'false'); }
+  if (m && ev.target.closest('.menu [data-action]')) m.hidden = true;
+});
 document.addEventListener('click', handle('click'));
 document.addEventListener('change', handle('change'));
 document.addEventListener('input', handle('input'));
@@ -120,7 +150,16 @@ function shellHtml() {
         <div class="topbar-right">
           <div id="timer-pill"></div>
           <button class="sync" id="sync-ind" data-action="sync:now"></button>
-          <div class="user-chip" title="Ingelogd als @${esc(state.user?.login || '')}">${avatar(state.user?.login, { size: 32, title: false })}<span class="user-name">${esc(personName(state.user?.login))}<small>@${esc(state.user?.login || '')}</small></span></div>
+          <div class="user-menu">
+            <button class="user-chip" data-action="usermenu:toggle" aria-haspopup="true" aria-expanded="false" title="Ingelogd als @${esc(state.user?.login || '')}">${avatar(state.user?.login, { size: 32, title: false })}<span class="user-name">${esc(personName(state.user?.login))}<small>@${esc(state.user?.login || '')}</small></span>${icon('chevronDown')}</button>
+            <div class="menu" role="menu" hidden>
+              <div class="menu-head">${avatar(state.user?.login, { size: 40, title: false })}<div><b>${esc(personName(state.user?.login))}</b><small>@${esc(state.user?.login || '')} · ${isDemo() ? 'demo' : state.session?.auth === 'oauth' ? 'via GitHub' : 'via token'}</small></div></div>
+              <p class="menu-note">${isDemo() ? 'Je werkt met voorbeelddata in deze browser.' : 'Alles wat je opslaat, staat op naam van dit GitHub-account.'}</p>
+              ${!isDemo() ? `<button role="menuitem" data-action="app:switch">${icon('users')}Wissel van account</button>` : ''}
+              ${!isDemo() ? `<button role="menuitem" data-action="diag:open">${icon('check')}Verbinding &amp; rechten</button>` : ''}
+              <button role="menuitem" data-action="app:logout">${icon('logout')}${isDemo() ? 'Demo verlaten' : 'Uitloggen'}</button>
+            </div>
+          </div>
         </div>
       </header>
       <div id="banner"></div>
@@ -229,7 +268,7 @@ setInterval(() => {
 setInterval(() => updateChrome(), 30000);
 
 /* ---------- Start ---------- */
-export async function boot(session) {
+export async function boot(session, { fresh = false } = {}) {
   try {
     state.session = session;
     state.ready = false;
@@ -239,6 +278,7 @@ export async function boot(session) {
     else saveSession({ mode: 'demo', remember: true });
     startPolling();
     render();
+    if (fresh && state.user) toast(`Ingelogd als ${personName(state.user.login)} (@${state.user.login})`, 'success', { timeout: 3500 });
   } catch (e) {
     console.error(e);
     state.session = null;
@@ -257,8 +297,24 @@ export async function boot(session) {
 
 setRenderer(() => render());
 initTooltip();
-const saved = loadSession();
-if (saved) boot(saved); else render();
+
+async function start() {
+  // Terug van GitHub na "Inloggen met GitHub"?
+  if (oauthEnabled() && /[?&](code|error)=/.test(location.search)) {
+    document.getElementById('app').innerHTML = '<div class="boot"><div class="boot-spinner"></div><p>Inloggen via GitHub…</p></div>';
+    try {
+      const session = await completeOAuthIfPresent();
+      if (session) { await boot(session, { fresh: true }); return; }
+    } catch (e) {
+      render();
+      toast(e.message || 'Inloggen via GitHub mislukt', 'error');
+      return;
+    }
+  }
+  const saved = loadSession();
+  if (saved) boot(saved); else render();
+}
+start();
 
 // Waarschuwen bij sluiten als er een niet-gesynchroniseerde timer loopt of er wordt opgeslagen
 window.addEventListener('beforeunload', (e) => {

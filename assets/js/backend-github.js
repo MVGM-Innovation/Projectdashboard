@@ -60,7 +60,26 @@ export class GitHubBackend {
   get historyUrl() { return `${this.repoUrl}/commits/${encodeURIComponent(this.branch)}`; }
   commitUrl(sha) { return `${this.repoUrl}/commit/${sha}`; }
 
-  async req(method, path, body, { noStore = false, etag = null, allow = [] } = {}) {
+  /** Ververst het toegangstoken (alleen bij "Inloggen met GitHub"); één verversing tegelijk. */
+  async renewToken() {
+    if (!this.refresh) throw new PlannerError('auth', 'Je sessie is verlopen. Log opnieuw in.');
+    if (!this.renewing) {
+      this.renewing = (async () => {
+        try {
+          const t = await this.refresh();
+          this.token = t.token;
+          this.expiresAt = t.expiresAt;
+          if (this.onTokenRefreshed) this.onTokenRefreshed(t);
+        } finally {
+          this.renewing = null;
+        }
+      })();
+    }
+    return this.renewing;
+  }
+
+  async req(method, path, body, { noStore = false, etag = null, allow = [], retried = false } = {}) {
+    if (this.refresh && this.expiresAt && Date.now() > this.expiresAt - 2 * 60 * 1000) await this.renewToken();
     const headers = {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
@@ -82,6 +101,10 @@ export class GitHubBackend {
     const remaining = res.headers.get('x-ratelimit-remaining');
     if (remaining != null) this.rate = { remaining: +remaining, limit: +(res.headers.get('x-ratelimit-limit') || 0), reset: +(res.headers.get('x-ratelimit-reset') || 0) };
     if (res.status === 304) return { status: 304 };
+    if (res.status === 401 && this.refresh && !retried) {
+      await this.renewToken();
+      return this.req(method, path, body, { noStore, etag, allow, retried: true });
+    }
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
@@ -118,6 +141,8 @@ export class GitHubBackend {
   }
 
   get tokenType() {
+    if (/^ghu_/.test(this.token)) return 'github-app';
+    if (/^gho_/.test(this.token)) return 'oauth-app';
     if (/^github_pat_/.test(this.token)) return 'fine-grained';
     if (/^ghp_/.test(this.token)) return 'classic';
     return 'onbekend';

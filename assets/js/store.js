@@ -3,6 +3,7 @@
 import { GitHubBackend, PlannerError } from './backend-github.js';
 import { LocalBackend } from './backend-local.js';
 import { generateDemo } from './demo.js';
+import { refreshOAuth } from './auth-oauth.js';
 
 export const CONFIG = Object.assign({
   appName: 'Projectplanner',
@@ -11,6 +12,7 @@ export const CONFIG = Object.assign({
   dataBranch: 'planner-data',
   logo: '',
   pollSeconds: 30,
+  oauth: { clientId: '', exchangeUrl: '' },
 }, window.PLANNER_CONFIG || {});
 
 // Projectkleuren — volgorde gevalideerd op kleurenblind-onderscheid (aangrenzende paren ΔE ≥ 14).
@@ -209,6 +211,22 @@ export async function connect(session) {
   }
   const be = new GitHubBackend({ token: session.token, owner: session.owner, repo: session.repo, branch: session.branch || CONFIG.dataBranch });
   be.persistCache = session.remember !== false; // "alleen dit tabblad": ook geen kopie van de data bewaren
+  if (session.auth === 'oauth') {
+    // GitHub App-tokens verlopen na 8 uur: automatisch verversen en de sessie bijwerken
+    be.expiresAt = session.expiresAt;
+    be.refresh = async () => {
+      // Heeft een ander tabblad net ververst? Gebruik dan dat token (refresh-tokens zijn eenmalig).
+      const stored = loadSession();
+      if (stored?.auth === 'oauth' && stored.token && stored.token !== be.token && (!stored.expiresAt || stored.expiresAt > Date.now() + 2 * 60 * 1000)) {
+        return { token: stored.token, refreshToken: stored.refreshToken, expiresAt: stored.expiresAt, refreshExpiresAt: stored.refreshExpiresAt };
+      }
+      return refreshOAuth(stored?.refreshToken || state.session?.refreshToken || session.refreshToken);
+    };
+    be.onTokenRefreshed = (t) => {
+      state.session = { ...state.session, ...t };
+      saveSession(state.session);
+    };
+  }
   state.backend = be;
   const hadCache = be.restoreCache();
   state.user = await be.identify();

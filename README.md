@@ -1,6 +1,8 @@
 # Projectplanner
 
-Projectplanner en urenregistratie voor ons team, in MVGM-stijl. Draait **volledig op GitHub**: de app staat op GitHub Pages en alle data (projecten, uren, activiteit) wordt als JSON opgeslagen in een GitHub-repository. Er is geen eigen server of database nodig.
+Projectplanner en urenregistratie voor ons team, in MVGM-stijl. De app staat op **GitHub Pages** en alle data (projecten, uren, activiteit) wordt als JSON opgeslagen in een **GitHub-repository**. Er is geen database nodig.
+
+Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aanbevolen), of met een persoonlijk token. Alles wat iemand opslaat, staat op naam van dat account.
 
 ## Wat zit erin?
 
@@ -22,11 +24,54 @@ Projectplanner en urenregistratie voor ons team, in MVGM-stijl. Draait **volledi
 
 ---
 
+## Inloggen met GitHub instellen (eenmalig, ± 20 minuten, door een beheerder)
+
+Hiermee klikt iedereen gewoon op **Inloggen met GitHub** en is hij automatisch zichzelf. Geen tokens maken, geen tokens delen, geen goedkeuring per persoon.
+
+**Waarom één klein onderdeel buiten GitHub?** GitHub geeft een toegangstoken alleen af in ruil voor een geheim (*client secret*), en die ruil kan niet vanuit de browser. Daarom is er een minimaal *uitwisselpunt* nodig (`tools/oauth-worker.js`, ±80 regels). Het doet alleen die ruil, bewaart niets en accepteert alleen verzoeken vanaf jullie eigen app-adres. Het draait gratis op Cloudflare Workers.
+
+### A. GitHub App aanmaken (eigenaar van de organisatie)
+1. Ga naar **Organization settings → Developer settings → GitHub Apps → New GitHub App** (in MVGM-Innovation).
+2. **GitHub App name**: bijv. *MVGM Projectplanner*. **Homepage URL**: het adres van de app.
+3. **Callback URL**: exact het adres van de app, met `/` aan het eind, bijv. `https://mvgm-innovation.github.io/Projectdashboard/`.
+4. Laat **Expire user authorization tokens** aan. Zet *Request user authorization during installation* en *Enable Device Flow* uit.
+5. **Webhook**: vink *Active* uit.
+6. **Permissions → Repository permissions → Contents: Read and write**. Verder niets.
+7. **Where can this GitHub App be installed?** → *Only on this account*. Klik **Create GitHub App**.
+8. Noteer de **Client ID**. Klik **Generate a new client secret** en kopieer het (wordt maar één keer getoond).
+9. Klik links op **Install App** → MVGM-Innovation → **Only select repositories** → kies de repository met de data (bijv. *Projectdashboard*).
+
+### B. Uitwisselpunt plaatsen (Cloudflare Worker, gratis)
+1. Log in op <https://dash.cloudflare.com> (bij voorkeur met een account van IT).
+2. **Workers & Pages → Create → Worker**, naam bijv. `projectplanner-login`, **Deploy**.
+3. **Edit code**: vervang alles door de inhoud van `tools/oauth-worker.js` en klik **Deploy**.
+4. **Settings → Variables and Secrets**, voeg toe:
+   - `GITHUB_CLIENT_ID` = de Client ID (type *Text*)
+   - `GITHUB_CLIENT_SECRET` = het client secret (type **Secret**)
+   - `ALLOWED_ORIGIN` = `https://mvgm-innovation.github.io` (alleen het domein, zonder pad)
+5. Noteer het adres van de worker, bijv. `https://projectplanner-login.<account>.workers.dev`.
+
+> Liever Azure (Functions) of een ander platform? De logica in `tools/oauth-worker.js` is standaard JavaScript en makkelijk over te zetten. Voeg dan het adres toe aan `connect-src` in de beveiligingsregels bovenin `index.html`.
+
+### C. App koppelen
+Vul in `config.js` in:
+```js
+oauth: {
+  clientId: 'Iv23li…',                                              // stap A8
+  exchangeUrl: 'https://projectplanner-login.<account>.workers.dev', // stap B5
+},
+```
+Klaar. Op het inlogscherm staat nu **Inloggen met GitHub**. De eerste keer vraagt GitHub iedereen één keer om de app toestemming te geven.
+
+**Wat krijgt de app dan precies?** Een toegangstoken van jouw eigen account dat alleen werkt voor de repositories waar de GitHub App op staat, met alleen de rechten die zowel jij als de app hebben. Het verloopt na 8 uur en wordt dan automatisch (onzichtbaar) vernieuwd.
+
+---
+
 ## Installatie (± 10 minuten, eenmalig)
 
 1. **Bestanden in de repository zetten.** Upload de inhoud van deze map naar de hoofdmap (root) van de repository, branch `main`. Via de website: *Add file → Upload files*, sleep alle bestanden en mappen erin, *Commit changes*.
 2. **GitHub Pages aanzetten.** Ga naar *Settings → Pages*. Kies bij *Source* **Deploy from a branch**, branch **main**, map **/ (root)**, en klik *Save*. Na ongeveer een minuut staat de app op `https://<organisatie>.github.io/<repository>/`.
-3. **Persoonlijk token maken** (elk teamlid doet dit zelf):
+3. **Inloggen met GitHub instellen** (aanbevolen, zie hierboven), **of** laat ieder teamlid een **persoonlijk token** maken:
    1. Open <https://github.com/settings/personal-access-tokens/new> (*Fine-grained token*).
    2. Naam: *Projectplanner*, kies een vervaldatum.
    3. **Resource owner**: de organisatie of het account waar de repository onder valt.
@@ -43,7 +88,14 @@ Klik op het inlogscherm op **Eerst testen wat dit token mag**, of in de app op *
 Heeft je token (nog) geen schrijfrechten, dan werkt de app in **alleen-lezen**: je kunt alles bekijken, en een balk bovenin legt uit hoe je verder komt.
 
 ### Teamleden toevoegen
-Geef collega's **Write**-toegang tot de repository (*Settings → Collaborators and teams*). Daarna maken ze hun eigen token (stap 3) en loggen in. Hun naam en avatar komen automatisch van GitHub; de weergavenaam kun je aanpassen onder *Instellingen → Teamleden*.
+Geef collega's **Write**-toegang tot de repository (*Settings → Collaborators and teams*). Daarna loggen ze in met *Inloggen met GitHub* (of maken ze hun eigen token, stap 3).
+
+### Mijn collega is ingelogd als mij — hoe kan dat?
+De app weet wie je bent aan de hand van het GitHub-account achter de inlog. Iemand werkt dus onder jouw naam als hij **jouw token** gebruikt, of als hij op een computer/browser werkt waar **jij nog ingelogd** bent. Oplossing:
+- Gebruik *Inloggen met GitHub*: iedereen logt in met zijn eigen account en er zijn geen tokens om te delen.
+- Deel nooit je token. Heb je dat wel gedaan? Trek het in via <https://github.com/settings/personal-access-tokens> en maak een nieuw.
+- Op een gedeelde computer: klik rechtsboven op je naam → **Wissel van account** (GitHub laat dan de accountkiezer zien), of **Uitloggen**. Log ook uit op github.com als iemand anders de computer gaat gebruiken.
+- Rechtsboven staat altijd wie er is ingelogd, en na het inloggen toont de app *Ingelogd als …*. Hun naam en avatar komen automatisch van GitHub; de weergavenaam kun je aanpassen onder *Instellingen → Teamleden*.
 
 ### Eerst rondkijken?
 Klik op het inlogscherm op **Bekijk de demo**. Je krijgt dan fictieve voorbeelddata die alleen in je eigen browser staat. Niets gaat naar GitHub.
@@ -142,6 +194,8 @@ assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
 assets/js/views/*.js    de schermen
+assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
+tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```
 
 Lokaal testen: `python3 -m http.server` in deze map en open <http://localhost:8000> (de demo werkt direct; inloggen met een token ook).

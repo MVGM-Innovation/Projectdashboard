@@ -25,7 +25,9 @@ function securityItems() {
         : { s: 'warn', t: 'De data staat in een openbare repository', d: `Iedereen op internet kan de uren, beschrijvingen en namen lezen via github.com (niet wijzigen). Maak ${esc(full)} privé, of zet de data in een aparte privé-repository via <code>dataRepo</code> in <code>config.js</code>.` });
     items.push({ s: 'ok', t: 'Alleen teamleden kunnen iets wijzigen', d: `Opslaan kan alleen met een persoonlijk token van een GitHub-account met schrijfrechten op ${esc(full)}. Elke wijziging is een commit op naam — terug te zien en terug te draaien.` });
     const type = state.backend.tokenType;
-    items.push(type === 'classic'
+    items.push(type === 'github-app'
+      ? { s: 'ok', t: 'Je bent ingelogd via “Inloggen met GitHub”', d: 'Er is geen persoonlijk token nodig. De toegang is van jouw eigen account, verloopt automatisch (na 8 uur, stil vernieuwd) en werkt alleen voor repositories waar de Projectplanner-app op staat.' }
+      : type === 'classic'
       ? { s: 'warn', t: 'Je gebruikt een classic token', d: 'Een classic token met scope “repo” geeft toegang tot al jouw repositories. Gebruik liever een fine-grained token met alleen deze repository en een vervaldatum.' }
       : { s: 'ok', t: 'Je gebruikt een fine-grained token', d: 'Het token kan alleen bij de repositories en rechten die je bij het aanmaken hebt gekozen.' });
     const remember = !!state.session?.remember;

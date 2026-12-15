@@ -22,4 +22,12 @@ window.PLANNER_CONFIG = {
 
   // Hoe vaak (seconden) de app controleert op wijzigingen van collega's
   pollSeconds: 30,
+
+  // "Inloggen met GitHub" (aanbevolen): iedereen logt in met zijn eigen GitHub-account, zonder tokens te maken.
+  // Eenmalig instellen door een beheerder — zie README, kopje "Inloggen met GitHub instellen".
+  // Leeg laten = inloggen met een persoonlijk token.
+  oauth: {
+    clientId: '',      // Client ID van de GitHub App, bijv. 'Iv23liAbCdEf123456'
+    exchangeUrl: '',   // Adres van het uitwisselpunt, bijv. 'https://projectplanner-login.mvgm.workers.dev'
+  },
 };

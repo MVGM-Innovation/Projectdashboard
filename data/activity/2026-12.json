@@ -233,6 +233,17 @@
    "fields": [
     "code"
    ]
+  },
+  {
+   "id": "ev_mxolbubzlvthzl",
+   "ts": "2026-12-15T11:00:39.887Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager",
+   "fields": [
+    "code"
+   ]
   }
  ]
 }

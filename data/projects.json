@@ -4,7 +4,7 @@
   {
    "id": "p_mxoinm1xyzyz3r",
    "name": "VvE Manager",
-   "code": "P-VvEManager",
+   "code": "VVE-VvEManager",
    "client": "MVGM VvE",
    "description": "Het maken van een platform waar VvE's zelf hun VvE kunnen beheren.",
    "status": "actief",
@@ -37,7 +37,7 @@
    "archived": false,
    "createdAt": "2026-12-15T09:45:50.654Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T09:48:05.052Z",
+   "updatedAt": "2026-12-15T11:00:39.887Z",
    "updatedBy": "qpmvgm"
   },
   {

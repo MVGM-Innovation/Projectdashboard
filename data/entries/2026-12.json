@@ -52,6 +52,19 @@
    "minutes": 240,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T14:45:02.720Z"
+  },
+  {
+   "id": "e_mxotfrougcnmk1",
+   "source": "handmatig",
+   "projectId": "p_mxok0jez396f2n",
+   "phaseId": null,
+   "workType": "Ontwerp",
+   "description": "Whiteboard gemaakt met wat we nu hebben staan voor de klachtenmodule.",
+   "start": "2026-12-14T08:00:00.000Z",
+   "end": "2026-12-14T10:30:00.000Z",
+   "minutes": 150,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T14:47:40.730Z"
   }
  ]
 }

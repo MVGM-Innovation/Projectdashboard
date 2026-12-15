@@ -13,6 +13,19 @@
    "minutes": 20,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T14:43:27.630Z"
+  },
+  {
+   "id": "e_mxotb6ke2yo0zp",
+   "source": "handmatig",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": null,
+   "workType": "Ontwikkeling",
+   "description": "Planner ingericht",
+   "start": "2026-12-08T08:00:00.000Z",
+   "end": "2026-12-08T09:00:00.000Z",
+   "minutes": 60,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T14:44:06.484Z"
   }
  ]
 }

@@ -277,6 +277,17 @@
    "minutes": 20,
    "description": "Overleg wat we eventueel met MS Planner kunnen",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxotb6xgnopx9y",
+   "ts": "2026-12-15T14:44:06.484Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxotb6ke2yo0zp",
+   "minutes": 60,
+   "description": "Planner ingericht",
+   "source": "handmatig"
   }
  ]
 }

@@ -187,6 +187,14 @@
    "fields": [
     "code"
    ]
+  },
+  {
+   "id": "ev_mxol4cdou4zfl9",
+   "ts": "2026-12-15T10:54:50.027Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxol4c0v117bmz",
+   "name": "WhatsApp in Talkdesk"
   }
  ]
 }

@@ -227,6 +227,28 @@
    "createdAt": "2026-12-15T10:33:06.678Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:33:06.678Z"
+  },
+  {
+   "id": "p_mxol4c0v117bmz",
+   "name": "WhatsApp in Talkdesk",
+   "code": "VVE-WhatsAppTalkdesk",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "actief",
+   "color": "#0a8fb3",
+   "owner": "nvmvgm",
+   "members": [
+    "nvmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:54:50.027Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:54:50.027Z"
   }
  ]
 }

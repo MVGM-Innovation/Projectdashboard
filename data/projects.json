@@ -121,10 +121,9 @@
    "description": "",
    "status": "actief",
    "color": "#0a8fb3",
-   "owner": "qpmvgm",
+   "owner": "nvmvgm",
    "members": [
-    "nvmvgm",
-    "qpmvgm"
+    "nvmvgm"
    ],
    "startDate": "2026-12-15",
    "endDate": "2027-02-09",
@@ -134,7 +133,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:27:51.122Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:27:51.122Z"
+   "updatedAt": "2026-12-15T10:28:06.748Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

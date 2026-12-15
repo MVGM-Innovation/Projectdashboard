@@ -99,6 +99,18 @@
    "type": "project.create",
    "projectId": "p_mxok5mvmhwg7mm",
    "name": "Onderhoudsoffertes vergelijken"
+  },
+  {
+   "id": "ev_mxok5za5pgp3uh",
+   "ts": "2026-12-15T10:28:06.748Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok5mvmhwg7mm",
+   "name": "Onderhoudsoffertes vergelijken",
+   "fields": [
+    "projectleider",
+    "teamleden"
+   ]
   }
  ]
 }

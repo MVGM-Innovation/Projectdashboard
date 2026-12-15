@@ -83,6 +83,14 @@
    "minutes": 180,
    "description": "Er moet weer uitgezocht worden hoe de mail worden gestuurd en wanneer. \n\nOok zien we dat triggers niet meer kloppen. Ook mensen die al een langere tijd niet meer bestuurslid zijn krijgen mails.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxok0jr6ll7hwt",
+   "ts": "2026-12-15T10:23:53.345Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance"
   }
  ]
 }

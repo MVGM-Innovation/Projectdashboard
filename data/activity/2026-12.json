@@ -195,6 +195,14 @@
    "type": "project.create",
    "projectId": "p_mxol4c0v117bmz",
    "name": "WhatsApp in Talkdesk"
+  },
+  {
+   "id": "ev_mxol5px8y2sdig",
+   "ts": "2026-12-15T10:55:54.236Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxol5pl0l49h9t",
+   "name": "MVGM Green telefoonlijn"
   }
  ]
 }

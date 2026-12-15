@@ -249,6 +249,28 @@
    "createdAt": "2026-12-15T10:54:50.027Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:54:50.027Z"
+  },
+  {
+   "id": "p_mxol5pl0l49h9t",
+   "name": "MVGM Green telefoonlijn",
+   "code": "Green-Telefoonlijn",
+   "client": "MVGM Green",
+   "description": "",
+   "status": "afgerond",
+   "color": "#e07b39",
+   "owner": "nvmvgm",
+   "members": [
+    "nvmvgm"
+   ],
+   "startDate": "2026-11-15",
+   "endDate": "2026-12-11",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:55:54.236Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:55:54.236Z"
   }
  ]
 }

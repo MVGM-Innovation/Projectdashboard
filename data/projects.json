@@ -112,6 +112,29 @@
    "createdAt": "2026-12-15T10:23:53.345Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:23:53.345Z"
+  },
+  {
+   "id": "p_mxok5mvmhwg7mm",
+   "name": "Onderhoudsoffertes vergelijken",
+   "code": "VVE_OFFERTEVERG_AI",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "actief",
+   "color": "#0a8fb3",
+   "owner": "qpmvgm",
+   "members": [
+    "nvmvgm",
+    "qpmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:27:51.122Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:27:51.122Z"
   }
  ]
 }

@@ -95,7 +95,7 @@
   {
    "id": "p_mxok0jez396f2n",
    "name": "Compliance",
-   "code": "P-Compliance",
+   "code": "VVE-Compliance",
    "client": "MVGM VvE",
    "description": "Klachten automatisering wat uitgewerkt moet worden.",
    "status": "actief",
@@ -112,7 +112,8 @@
    "archived": false,
    "createdAt": "2026-12-15T10:23:53.345Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:23:53.345Z"
+   "updatedAt": "2026-12-15T10:41:24.279Z",
+   "updatedBy": "qpmvgm"
   },
   {
    "id": "p_mxok5mvmhwg7mm",

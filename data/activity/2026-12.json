@@ -176,6 +176,17 @@
    "fields": [
     "code"
    ]
+  },
+  {
+   "id": "ev_mxokn2nsel7ch6",
+   "ts": "2026-12-15T10:41:24.279Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance",
+   "fields": [
+    "code"
+   ]
   }
  ]
 }

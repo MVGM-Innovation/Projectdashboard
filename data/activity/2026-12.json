@@ -61,6 +61,17 @@
    "minutes": 405,
    "description": "Uitgezocht hoe het werkt en of het nog loopt",
    "prevMinutes": 405
+  },
+  {
+   "id": "ev_mxojqn9tedrm7l",
+   "ts": "2026-12-15T10:16:11.345Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxojmmdyckh13v",
+   "entryId": "e_mxojqmwlg6t78g",
+   "minutes": 60,
+   "description": "Verdel laten uitzoeken waarom de mails niet meer doorkomen. \nVerdel heeft dit probleem opgelost.",
+   "source": "handmatig"
   }
  ]
 }

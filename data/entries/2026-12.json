@@ -78,6 +78,19 @@
    "minutes": 57,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T15:45:07.946Z"
+  },
+  {
+   "id": "e_mxovhy8bo65e7b",
+   "source": "timer",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "phaseId": null,
+   "workType": "",
+   "description": "Branding",
+   "start": "2026-12-15T15:16:00.000Z",
+   "end": "2026-12-15T15:45:00.000Z",
+   "minutes": 29,
+   "user": "LTMVGM",
+   "createdAt": "2026-12-15T15:45:21.482Z"
   }
  ]
 }

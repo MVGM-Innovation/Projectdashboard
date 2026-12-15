@@ -157,6 +157,28 @@
    "createdAt": "2026-12-15T10:29:51.008Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:29:51.008Z"
+  },
+  {
+   "id": "p_mxok9qhn87gkuk",
+   "name": "Relatiebestand",
+   "code": "P-Relatiebestand",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "actief",
+   "color": "#7a5aa6",
+   "owner": "nvmvgm",
+   "members": [
+    "nvmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:31:02.436Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:31:02.436Z"
   }
  ]
 }

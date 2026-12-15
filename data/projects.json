@@ -271,6 +271,28 @@
    "createdAt": "2026-12-15T10:55:54.236Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:55:54.236Z"
+  },
+  {
+   "id": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team",
+   "code": "INNO-ProjectPlanning",
+   "client": "MVGM Innovatie",
+   "description": "Het uitzoeken van een projectplanning systeem",
+   "status": "actief",
+   "color": "#e07b39",
+   "owner": "qpmvgm",
+   "members": [
+    "qpmvgm"
+   ],
+   "startDate": "2026-11-02",
+   "endDate": "2026-12-31",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:59:36.278Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:59:36.278Z"
   }
  ]
 }

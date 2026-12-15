@@ -203,6 +203,14 @@
    "type": "project.create",
    "projectId": "p_mxol5pl0l49h9t",
    "name": "MVGM Green telefoonlijn"
+  },
+  {
+   "id": "ev_mxolah9276kkx5",
+   "ts": "2026-12-15T10:59:36.278Z",
+   "user": "qpmvgm",
+   "type": "project.create",
+   "projectId": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team"
   }
  ]
 }

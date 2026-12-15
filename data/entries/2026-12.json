@@ -65,6 +65,19 @@
    "minutes": 150,
    "user": "qpmvgm",
    "createdAt": "2026-12-15T14:47:40.730Z"
+  },
+  {
+   "id": "e_mxovhnrt14d89h",
+   "source": "timer",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "phaseId": null,
+   "workType": "Analyse",
+   "description": "Branding",
+   "start": "2026-12-15T14:48:00.000Z",
+   "end": "2026-12-15T15:45:00.000Z",
+   "minutes": 57,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-15T15:45:07.946Z"
   }
  ]
 }

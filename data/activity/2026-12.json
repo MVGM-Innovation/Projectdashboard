@@ -332,6 +332,17 @@
    "minutes": 150,
    "description": "Whiteboard gemaakt met wat we nu hebben staan voor de klachtenmodule.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxovho4qnxrdyd",
+   "ts": "2026-12-15T15:45:07.946Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "entryId": "e_mxovhnrt14d89h",
+   "minutes": 57,
+   "description": "Branding",
+   "source": "timer"
   }
  ]
 }

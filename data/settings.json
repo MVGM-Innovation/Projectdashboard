@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "teamName": "Ons team",
+ "workTypes": [
+  "Ontwikkeling",
+  "Analyse",
+  "Ontwerp",
+  "Overleg",
+  "Testen",
+  "Documentatie",
+  "Projectmanagement",
+  "Support"
+ ],
+ "weekHours": 32
+}

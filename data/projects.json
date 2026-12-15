@@ -288,14 +288,15 @@
     "qpmvgm"
    ],
    "startDate": "2026-11-02",
-   "endDate": "2026-12-31",
+   "endDate": "2026-12-23",
    "budgetHours": null,
    "phases": [],
    "milestones": [],
    "archived": false,
    "createdAt": "2026-12-15T10:59:36.278Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:59:36.278Z"
+   "updatedAt": "2026-12-15T14:45:42.152Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

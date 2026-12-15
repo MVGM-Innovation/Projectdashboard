@@ -310,6 +310,17 @@
    "minutes": 240,
    "description": "Verder met bouwen van Github omgeving",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxotd8qxdruatm",
+   "ts": "2026-12-15T14:45:42.152Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team",
+   "fields": [
+    "deadline"
+   ]
   }
  ]
 }

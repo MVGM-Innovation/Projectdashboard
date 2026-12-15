@@ -202,6 +202,29 @@
    "createdAt": "2026-12-15T10:32:00.044Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T10:32:00.044Z"
+  },
+  {
+   "id": "p_mxokced5td94vi",
+   "name": "Operations Dashboard",
+   "code": "P-OperationsDashboard",
+   "client": "MVGM VvE",
+   "description": "",
+   "status": "actief",
+   "color": "#d0587e",
+   "owner": "qpmvgm",
+   "members": [
+    "LTMVGM",
+    "qpmvgm"
+   ],
+   "startDate": "2026-12-15",
+   "endDate": "2027-02-09",
+   "budgetHours": null,
+   "phases": [],
+   "milestones": [],
+   "archived": false,
+   "createdAt": "2026-12-15T10:33:06.678Z",
+   "createdBy": "qpmvgm",
+   "updatedAt": "2026-12-15T10:33:06.678Z"
   }
  ]
 }

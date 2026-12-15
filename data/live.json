@@ -1,13 +1,4 @@
 {
  "schema": 1,
- "timers": {
-  "qpmvgm": {
-   "projectId": "p_mxok0jez396f2n",
-   "phaseId": null,
-   "workType": "Analyse",
-   "description": "test",
-   "startedAt": "2026-12-15T18:17:11.765Z",
-   "name": "qpmvgm"
-  }
- }
+ "timers": {}
 }

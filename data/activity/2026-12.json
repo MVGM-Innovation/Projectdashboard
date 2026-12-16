@@ -487,6 +487,17 @@
    "fields": [
     "urenbudget"
    ]
+  },
+  {
+   "id": "ev_mxq2c8gm9rk9a0",
+   "ts": "2026-12-16T11:44:37.845Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team",
+   "fields": [
+    "urenbudget"
+   ]
   }
  ]
 }

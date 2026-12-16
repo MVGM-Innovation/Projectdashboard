@@ -107,12 +107,20 @@
    "startDate": "2026-12-15",
    "endDate": "2027-02-09",
    "budgetHours": null,
-   "phases": [],
+   "phases": [
+    {
+     "id": "ph_mxq21lcyo79u1c",
+     "name": "Onderzoeken",
+     "start": "2026-12-15",
+     "end": "",
+     "budgetHours": null
+    }
+   ],
    "milestones": [],
    "archived": false,
    "createdAt": "2026-12-15T10:23:53.345Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T10:41:24.279Z",
+   "updatedAt": "2026-12-16T11:36:31.189Z",
    "updatedBy": "qpmvgm"
   },
   {

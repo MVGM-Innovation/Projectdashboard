@@ -387,6 +387,17 @@
    "minutes": 62,
    "description": "Overleg",
    "source": "timer"
+  },
+  {
+   "id": "ev_mxq21syeiv9ofe",
+   "ts": "2026-12-16T11:36:31.189Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance",
+   "fields": [
+    "fasering"
+   ]
   }
  ]
 }

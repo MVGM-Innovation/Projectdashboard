@@ -42,7 +42,7 @@ function tx(files, user, now) {
     f.entries.push(entry);
     put(path, f);
   };
-  return { changes, get, put, event, ensureMember, projects, findProject, findEntry, addEntryTo };
+  return { changes, get, put, event, ensureMember, projects, findProject, findEntry, addEntryTo, allFiles: files };
 }
 
 function op(message, fn) {
@@ -219,6 +219,106 @@ export function deleteEntry(id) {
     found.file.entries.splice(found.index, 1);
     t.put(found.path, found.file);
     t.event({ type: 'entry.delete', projectId: found.entry.projectId, minutes: found.entry.minutes, description: found.entry.description });
+  });
+}
+
+/* ---------- Notities (gedeeld per project) ---------- */
+const notesPath = (pid) => `data/notes/${pid}.json`;
+
+export class NoteConflictError extends Error {
+  constructor(note) {
+    super(`${personName(note.updatedBy)} heeft deze notitie intussen ook aangepast.`);
+    this.code = 'note-conflict';
+    this.note = note;
+  }
+}
+
+export function createNote(projectId, { title, body, pinned = false }) {
+  const id = uid('n_');
+  const o = op(`📝 Notitie toegevoegd in ${short(pname(projectId), 40)}: ${short(title, 60)}`, (t, now, user) => {
+    const f = t.get(notesPath(projectId), { schema: 1, notes: [] });
+    f.notes.push({ id, title, body, pinned, createdBy: user.login, createdAt: now.toISOString(), updatedBy: user.login, updatedAt: now.toISOString() });
+    t.put(notesPath(projectId), f);
+    t.event({ type: 'note.create', projectId, noteId: id, title });
+  });
+  return { ...o, id };
+}
+
+/**
+ * Notitie bijwerken. baseUpdatedAt = de versie waarop je begon te bewerken;
+ * is de notitie intussen door iemand anders gewijzigd, dan volgt een NoteConflictError (tenzij force).
+ */
+export function updateNote(projectId, id, patch, { baseUpdatedAt = null, force = false, quiet = false } = {}) {
+  const cur = (state.db.notesByProject.get(projectId) || []).find((n) => n.id === id);
+  return op(`📝 Notitie bijgewerkt in ${short(pname(projectId), 40)}: ${short(patch.title || cur?.title || '', 60)}`, (t, now, user) => {
+    const f = t.get(notesPath(projectId), { schema: 1, notes: [] });
+    const n = f.notes.find((x) => x.id === id);
+    if (!n) throw new Error('Deze notitie bestaat niet meer (mogelijk net verwijderd door een collega).');
+    if (!force && baseUpdatedAt && n.updatedAt !== baseUpdatedAt && n.updatedBy !== user.login) throw new NoteConflictError(n);
+    Object.assign(n, patch, { updatedBy: user.login, updatedAt: now.toISOString() });
+    t.put(notesPath(projectId), f);
+    if (!quiet) t.event({ type: 'note.edit', projectId, noteId: id, title: n.title });
+  });
+}
+
+export function deleteNote(projectId, id) {
+  const cur = (state.db.notesByProject.get(projectId) || []).find((n) => n.id === id);
+  return op(`🗑️ Notitie verwijderd in ${short(pname(projectId), 40)}: ${short(cur?.title || '', 60)}`, (t) => {
+    const f = t.get(notesPath(projectId), { schema: 1, notes: [] });
+    const n = f.notes.find((x) => x.id === id);
+    if (!n) return;
+    f.notes = f.notes.filter((x) => x.id !== id);
+    t.put(notesPath(projectId), f);
+    t.event({ type: 'note.delete', projectId, title: n.title });
+  });
+}
+
+/* ---------- Chat (per project, één bestand per maand) ---------- */
+const chatPath = (pid, ts) => `data/chat/${pid}/${monthKey(ts)}.json`;
+
+function findMessage(files, projectId, id) {
+  for (const [path, f] of Object.entries(files)) {
+    if (!path.startsWith(`data/chat/${projectId}/`)) continue;
+    const m = (f.messages || []).find((x) => x.id === id);
+    if (m) return { path, file: f, msg: m };
+  }
+  throw new Error('Dit bericht bestaat niet meer.');
+}
+
+export function sendMessage(projectId, { id, text, ts }) {
+  return {
+    message: `💬 ${short(pname(projectId), 40)}: ${short(text, 70)}`,
+    mutate: (files) => {
+      const user = state.user;
+      const t = tx(files, user, new Date());
+      t.ensureMember();
+      const path = chatPath(projectId, ts);
+      const f = t.get(path, { schema: 1, messages: [] });
+      if (!f.messages.some((m) => m.id === id)) f.messages.push({ id, user: user.login, text, ts });
+      t.put(path, f);
+      return t.changes;
+    },
+  };
+}
+
+export function editMessage(projectId, id, text) {
+  return op(`💬 Bericht aangepast in ${short(pname(projectId), 40)}`, (t, now, user) => {
+    const { path, file, msg } = findMessage(t.allFiles, projectId, id);
+    if (msg.user !== user.login) throw new Error('Je kunt alleen je eigen berichten aanpassen.');
+    msg.text = text;
+    msg.editedAt = now.toISOString();
+    t.put(path, file);
+  });
+}
+
+export function deleteMessage(projectId, id) {
+  return op(`💬 Bericht verwijderd in ${short(pname(projectId), 40)}`, (t, now, user) => {
+    const { path, file, msg } = findMessage(t.allFiles, projectId, id);
+    if (msg.user !== user.login) throw new Error('Je kunt alleen je eigen berichten verwijderen.');
+    msg.text = '';
+    msg.deleted = true;
+    msg.editedAt = now.toISOString();
+    t.put(path, file);
   });
 }
 

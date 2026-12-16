@@ -12,6 +12,8 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 | **Timer** | Start/stop per project, met fase, soort werk en een korte beschrijving. De timer loopt door als je de pagina sluit en is zichtbaar voor collega's. Vergeten te starten? Pas de start- en eindtijd aan bij het stoppen, of voeg uren handmatig toe. |
 | **Mijn uren** | Weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
 | **Projecten** | Projectkaarten met budget, deadline, prognose en team. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. |
+| **Notities** | Gedeelde notities per project: besluiten, afspraken, contactpersonen, actielijsten. Met eenvoudige opmaak (`# kop`, `- lijst`, `- [ ] taak` om af te vinken, `**vet**`, links, `@gebruikersnaam`). Vastpinnen, zoeken en afdrukken; vastgepinde notities komen ook in het projectrapport. Bewerken twee mensen tegelijk dezelfde notitie, dan waarschuwt de app en kun je samenvoegen. |
+| **Chat** | Een chat per project. Berichten verschijnen binnen ±5 seconden bij collega's die de chat open hebben, `@gebruikersnaam` markeert een bericht voor die persoon. Ongelezen-tellers op het project en in het menu, en een melding als er een nieuw bericht binnenkomt terwijl je ergens anders in de app bent. Eigen berichten bewerken/verwijderen; gesprek exporteren als tekstbestand. |
 | **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
 | **Activiteit** | Wie heeft wanneer wat gelogd, te filteren per persoon/project. Plus de echte **Git-historie**: elke wijziging is een commit op naam van het GitHub-account dat hem deed. |
 | **Rapportages** | Per project, medewerker × project, weekstaat, soort werk, projectstatus en alle registraties. Exporteren als CSV (opent direct goed in Nederlandse Excel), kopiëren naar het klembord, of afdrukken/opslaan als PDF. |
@@ -125,6 +127,8 @@ branch planner-data
 ├── data/settings.json            teamnaam, soorten werk, uren per week
 ├── data/team.json                teamleden en weergavenamen
 ├── data/live.json                lopende timers (wie werkt nu waaraan)
+├── data/notes/<project>.json     notities per project
+├── data/chat/<project>/2026-12.json   chatberichten per project, één bestand per maand
 ├── data/entries/2026-12.json     urenregistraties, één bestand per maand
 └── data/activity/2026-12.json    activiteitenlog, één bestand per maand
 ```
@@ -132,7 +136,8 @@ branch planner-data
 - Elke wijziging in de app is **precies één commit**, op naam van wie hem deed, met een leesbare boodschap (bijv. `⏱️ 1u 30m op Huurdersportaal: Koppeling met ERP getest`). De historie van de branch is je audit-trail.
 - De data staat op een **aparte branch**, dus GitHub Pages wordt niet opnieuw gebouwd bij elke urenregistratie.
 - **Tegelijk werken**: slaan twee mensen tegelijk iets op, dan voegt de app de wijzigingen automatisch samen (de tweede wijziging wordt opnieuw toegepast op de nieuwste versie). Er gaat niets verloren.
-- De app haalt elke 30 seconden wijzigingen van collega's op (instelbaar), en direct als je terugkeert naar het tabblad. Alleen veranderde bestanden worden gedownload.
+- De app haalt elke 30 seconden wijzigingen van collega's op (instelbaar), en direct als je terugkeert naar het tabblad. Staat een projectchat open, dan elke 5 seconden; een controle zonder wijzigingen kost geen API-tegoed. Alleen veranderde bestanden worden gedownload.
+- Ook chatberichten en notities zijn commits. De chat is daarmee bedoeld voor overleg binnen het project, niet als vervanging van Teams voor snelle één-op-één-gesprekken.
 - Een volledige back-up (JSON) download je via *Instellingen*. Herstellen kan altijd via de Git-historie.
 
 ## Veiligheid
@@ -193,7 +198,7 @@ assets/js/stats.js      voortgang, prognoses en aggregaties
 assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
-assets/js/views/*.js    de schermen
+assets/js/views/*.js    de schermen (o.a. collab.js voor notities en chat)
 assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
 tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```

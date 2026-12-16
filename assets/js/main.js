@@ -19,6 +19,8 @@ import settings from './views/settings.js';
 import { renderLogin, renderInit, loginActions } from './views/login.js';
 import { openDiagnostics } from './views/diagnose.js';
 import { oauthEnabled, startOAuth, completeOAuthIfPresent } from './auth-oauth.js';
+import { checkNewMessages, setOpenChatHook, totalUnread } from './views/collab.js';
+import { setPollFast } from './store.js';
 
 // Niet in een frame laten openen (bescherming tegen clickjacking)
 if (window.top !== window.self) {
@@ -219,15 +221,22 @@ export function render() {
   document.title = `${title} · ${CONFIG.appName}`;
   updateChrome();
   mountCharts(main);
-  route.view.mount?.(main, ...route.params);
-  if (routeKey !== lastRouteKey) { window.scrollTo(0, 0); document.body.classList.remove('nav-open'); } else window.scrollTo(0, scroll);
+  if (routeKey !== lastRouteKey) { setPollFast(false); window.scrollTo(0, 0); document.body.classList.remove('nav-open'); } else window.scrollTo(0, scroll);
   lastRouteKey = routeKey;
+  route.view.mount?.(main, ...route.params);
   pendingRender = false;
 }
 
 function updateChrome() {
   const pill = document.getElementById('timer-pill');
   if (pill) pill.innerHTML = timerPillHtml();
+  const projNav = document.querySelector('[data-nav="projecten"]');
+  if (projNav) {
+    const n = state.ready ? totalUnread() : 0;
+    let b = projNav.querySelector('.nav-badge');
+    if (n && !b) { b = document.createElement('span'); b.className = 'nav-badge'; projNav.appendChild(b); }
+    if (b) { if (n) { b.textContent = n > 99 ? '99+' : String(n); b.title = `${n} ongelezen berichten`; } else b.remove(); }
+  }
   const banner = document.getElementById('banner');
   if (banner) {
     banner.innerHTML = state.readOnly
@@ -242,14 +251,33 @@ function updateChrome() {
 function safeRender() {
   const a = document.activeElement;
   const main = document.getElementById('main');
-  if (main && a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pendingRender = true; updateChrome(); return; }
+  if (main && a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+    const route = currentRoute();
+    if (route.view.update && route.view.update(main, ...route.params)) { updateChrome(); return; }
+    pendingRender = true;
+    updateChrome();
+    return;
+  }
   render();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !document.activeElement?.matches?.('#main input, #main textarea, #main select')) render(); }, 50));
 
 subscribe((reason) => {
   if (reason === 'sync') { updateChrome(); return; }
+  if (state.ready && state.session) {
+    const route = currentRoute();
+    const viewing = route.view === project && document.visibilityState === 'visible' ? route.view.currentChat?.() : null;
+    checkNewMessages({ viewingPid: viewing });
+  }
   safeRender();
+});
+
+window.addEventListener('pp:read', () => updateChrome());
+
+setOpenChatHook((pid) => {
+  project.openTab(pid, 'chat');
+  const target = `#/project/${pid}`;
+  if (location.hash === target) render(); else location.hash = target;
 });
 
 window.addEventListener('hashchange', () => render());
@@ -278,6 +306,7 @@ export async function boot(session, { fresh = false } = {}) {
     else saveSession({ mode: 'demo', remember: true });
     startPolling();
     render();
+    checkNewMessages();
     if (fresh && state.user) toast(`Ingelogd als ${personName(state.user.login)} (@${state.user.login})`, 'success', { timeout: 3500 });
   } catch (e) {
     console.error(e);

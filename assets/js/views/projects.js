@@ -14,6 +14,7 @@ import { progress } from '../charts.js';
 import { projectStats } from '../stats.js';
 import { myTimer } from '../timer.js';
 import { guardWrite } from './diagnose.js';
+import { unreadInfo, notesCount } from './collab.js';
 
 const view = { q: '', status: 'open', layout: 'cards' };
 
@@ -53,6 +54,7 @@ function projectCard(p, now) {
     </dl>
     <div class="pcard-foot">
       <div class="avatars">${team.slice(0, 5).map((l) => avatar(l, { size: 26 })).join('')}${team.length > 5 ? `<span class="more">+${team.length - 5}</span>` : ''}</div>
+      <div class="pcard-collab">${(() => { const u = unreadInfo(p.id); const n = notesCount(p.id); return `${n ? `<span title="${n} notities">${icon('note')}${n}</span>` : ''}${u.count ? `<span class="unread${u.mention ? ' mention' : ''}" title="${u.count} ongelezen berichten">${icon('chat')}${u.mention ? '@' : ''}${u.count}</span>` : ''}`; })()}</div>
       ${p.status !== 'afgerond' && !p.archived ? (running ? '<span class="badge tone-good"><span class="pulse"></span>Timer loopt</span>' : `<button class="btn btn-gold btn-sm" data-action="timer:start" data-project="${esc(p.id)}">${icon('play')}Start</button>`) : ''}
     </div>
   </article>`;

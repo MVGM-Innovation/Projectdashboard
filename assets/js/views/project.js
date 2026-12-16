@@ -16,6 +16,10 @@ import { entriesTable, activityList, cardHead, kpi } from './components.js';
 import { openProjectModal } from './projects.js';
 import { ganttHtml } from './planning.js';
 import { guardWrite } from './diagnose.js';
+import {
+  notesTab, noteActions, chatTab, chatActions, mountChat, updateChat, unreadInfo, notesCount, richText,
+} from './collab.js';
+import { setPollFast, projectNotes } from '../store.js';
 
 const view = { tab: 'overzicht', user: '', range: 'alles' };
 let lastId = null;
@@ -133,7 +137,15 @@ export default {
     const running = t && t.projectId === p.id;
     const team = [...new Set([p.owner, ...(p.members || [])].filter(Boolean))];
     const events = state.db.events.filter((e) => e.projectId === p.id);
-    const tabs = [['overzicht', 'Overzicht'], ['uren', `Uren <span class="count">${s.entries.length}</span>`], ['activiteit', 'Activiteit']];
+    const unread = unreadInfo(p.id);
+    const nNotes = notesCount(p.id);
+    const tabs = [
+      ['overzicht', 'Overzicht'],
+      ['uren', `Uren <span class="count">${s.entries.length}</span>`],
+      ['notities', `Notities${nNotes ? ` <span class="count">${nNotes}</span>` : ''}`],
+      ['chat', `Chat${unread.count ? ` <span class="count unread${unread.mention ? ' mention' : ''}" title="${unread.count} ongelezen">${unread.mention ? '@ ' : ''}${unread.count}</span>` : ''}`],
+      ['activiteit', 'Activiteit'],
+    ];
     return `
       <section class="card project-head" style="--c:${esc(p.color)}">
         <div class="ph-main">
@@ -154,10 +166,30 @@ export default {
       </section>
       ${kpis(p, s)}
       <nav class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'active' : ''}" data-action="project:tab" data-tab="${k}">${l}</button>`).join('')}</nav>
-      ${view.tab === 'overzicht' ? overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
+      ${view.tab === 'overzicht' ? overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
   },
+  mount(root, id) {
+    setPollFast(view.tab === 'chat' && !!projectById(id));
+    if (view.scrollToTabs) {
+      view.scrollToTabs = false;
+      const tabs = root.querySelector('nav.tabs');
+      if (tabs) window.scrollTo({ top: Math.max(0, tabs.getBoundingClientRect().top + window.scrollY - 80) });
+    }
+    if (view.tab === 'chat') mountChat(root, id);
+  },
+  /** Gedeeltelijk bijwerken als iemand aan het typen is (alleen de chat), zodat de invoer niet verdwijnt. */
+  update(root, id) {
+    if (view.tab !== 'chat') return false;
+    const ok = updateChat(root, id);
+    refreshChatTab(id);
+    return ok;
+  },
+  openTab(id, tab) { lastId = id; view.tab = tab; view.scrollToTabs = true; },
+  currentChat() { return view.tab === 'chat' ? lastId : null; },
   actions: {
-    'project:tab': (el) => { view.tab = el.dataset.tab; rerender(); },
+    'project:tab': (el) => { view.tab = el.dataset.tab; view.scrollToTabs = true; rerender(); },
+    ...noteActions,
+    ...chatActions,
     'project:edit': (el) => openProjectModal(projectById(el.dataset.id)),
     'project:filter-user': (el) => { view.user = el.value; rerender(); },
     'project:filter-range': (el) => { view.range = el.value; rerender(); },
@@ -173,6 +205,15 @@ export default {
     'project:print': (el) => printProject(projectById(el.dataset.id)),
   },
 };
+
+/** Ongelezen-teller op het tabblad Chat bijwerken (zonder alles opnieuw te tekenen). */
+function refreshChatTab(id) {
+  const tab = document.querySelector('#main .tabs [data-tab="chat"]');
+  if (!tab) return;
+  const u = unreadInfo(id);
+  tab.innerHTML = `Chat${u.count ? ` <span class="count unread${u.mention ? ' mention' : ''}" title="${u.count} ongelezen">${u.mention ? '@ ' : ''}${u.count}</span>` : ''}`;
+}
+window.addEventListener('pp:read', (e) => { if (lastId === e.detail?.pid) refreshChatTab(lastId); });
 
 export function printProject(p) {
   const s = projectStats(p);
@@ -194,6 +235,7 @@ export function printProject(p) {
       <div><h2>Uren per persoon</h2><table class="ptable"><tr><th>Medewerker</th><th class="num">Uren</th></tr>${perPerson.map(([l, v]) => `<tr><td>${esc(personName(l))} <span class="muted">@${esc(l)}</span></td><td class="num">${fmtHours(v)}</td></tr>`).join('')}<tr class="total"><td>Totaal</td><td class="num">${fmtHours(s.spent)}</td></tr></table></div>
       <div><h2>Uren per maand</h2><table class="ptable"><tr><th>Maand</th><th class="num">Uren</th></tr>${perMonth.map(([m, v]) => `<tr><td>${esc(fmtDate(`${m}-01T00:00:00`, { month: 'long', year: 'numeric' }))}</td><td class="num">${fmtHours(v)}</td></tr>`).join('')}</table></div>
     </div>
+    ${projectNotes(p.id).filter((n) => n.pinned).map((n) => `<h2>Notitie: ${esc(n.title)}</h2><div class="rich">${richText(n.body)}</div>`).join('')}
     <h2>Laatste registraties</h2>
     <table class="ptable"><tr><th>Datum</th><th>Wie</th><th class="num">Duur</th><th>Omschrijving</th></tr>${s.entries.slice(0, 40).map((e) => `<tr><td>${esc(fmtDate(e.start, { day: 'numeric', month: 'short' }))}</td><td>${esc(personName(e.user))}</td><td class="num">${esc(fmtDuration(e.minutes))}</td><td>${esc(e.description)}</td></tr>`).join('')}</table>`;
   printReport({ title: `Projectrapport: ${p.name}`, subtitle: esc([p.code, p.client].filter(Boolean).join(' · ')), bodyHtml: body });

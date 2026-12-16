@@ -509,6 +509,17 @@
    "fields": [
     "fasering"
    ]
+  },
+  {
+   "id": "ev_mxq2lagxnba5x6",
+   "ts": "2026-12-16T11:51:40.352Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxot90968rcg31",
+   "minutes": 120,
+   "description": "Analyse gedaan wat we kunnen gebruiken",
+   "prevMinutes": 120
   }
  ]
 }

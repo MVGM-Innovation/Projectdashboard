@@ -454,6 +454,17 @@
     "urenbudget",
     "fasering"
    ]
+  },
+  {
+   "id": "ev_mxq24e9ucnkibd",
+   "ts": "2026-12-16T11:38:32.130Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance",
+   "fields": [
+    "urenbudget"
+   ]
   }
  ]
 }

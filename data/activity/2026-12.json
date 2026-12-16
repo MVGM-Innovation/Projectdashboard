@@ -420,6 +420,17 @@
    "minutes": 106,
    "description": "Het voorbereiden van de werksessie. Zorgen dat we met meerdere op een whiteboard kunnen werken. Dit werkt nu. Open-Whiteboard in GitHub",
    "prevMinutes": 106
+  },
+  {
+   "id": "ev_mxq22hpnkg6ppp",
+   "ts": "2026-12-16T11:37:03.275Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxok0jez396f2n",
+   "entryId": "e_mxotfrougcnmk1",
+   "minutes": 150,
+   "description": "Whiteboard gemaakt met wat we nu hebben staan voor de klachtenmodule.",
+   "prevMinutes": 150
   }
  ]
 }

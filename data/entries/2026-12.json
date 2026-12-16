@@ -47,14 +47,15 @@
    "id": "e_mxotcdylxcvejy",
    "source": "handmatig",
    "projectId": "p_mxolagwrhm2yf8",
-   "phaseId": null,
+   "phaseId": "ph_mxq2jdwaxatcir",
    "workType": "Ontwikkeling",
    "description": "Verder met bouwen van Github omgeving",
    "start": "2026-12-15T08:00:00.000Z",
    "end": "2026-12-15T12:00:00.000Z",
    "minutes": 240,
    "user": "qpmvgm",
-   "createdAt": "2026-12-15T14:45:02.720Z"
+   "createdAt": "2026-12-15T14:45:02.720Z",
+   "updatedAt": "2026-12-16T11:52:17.218Z"
   },
   {
    "id": "e_mxotfrougcnmk1",

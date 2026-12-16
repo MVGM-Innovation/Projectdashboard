@@ -520,6 +520,17 @@
    "minutes": 120,
    "description": "Analyse gedaan wat we kunnen gebruiken",
    "prevMinutes": 120
+  },
+  {
+   "id": "ev_mxq2lht6ddlk4c",
+   "ts": "2026-12-16T11:51:49.866Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxotackwxefvrh",
+   "minutes": 20,
+   "description": "Overleg wat we eventueel met MS Planner kunnen",
+   "prevMinutes": 20
   }
  ]
 }

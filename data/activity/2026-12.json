@@ -465,6 +465,17 @@
    "fields": [
     "urenbudget"
    ]
+  },
+  {
+   "id": "ev_mxq25flnmu557x",
+   "ts": "2026-12-16T11:39:20.507Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager",
+   "fields": [
+    "urenbudget"
+   ]
   }
  ]
 }

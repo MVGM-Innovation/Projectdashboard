@@ -16,7 +16,7 @@
    ],
    "startDate": "2026-10-01",
    "endDate": "2027-09-01",
-   "budgetHours": null,
+   "budgetHours": 240,
    "phases": [
     {
      "id": "ph_mxoioecyg29a5a",
@@ -37,7 +37,7 @@
    "archived": false,
    "createdAt": "2026-12-15T09:45:50.654Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T11:00:39.887Z",
+   "updatedAt": "2026-12-16T11:39:20.507Z",
    "updatedBy": "qpmvgm"
   },
   {

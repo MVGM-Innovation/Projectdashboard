@@ -1,13 +1,4 @@
 {
  "schema": 1,
- "timers": {
-  "qpmvgm": {
-   "projectId": "p_mxok0jez396f2n",
-   "phaseId": null,
-   "workType": "Analyse",
-   "description": "Het voorbereiden van de werksessie. Zorgen dat we met meerdere op een whiteboard kunnen werken.",
-   "startedAt": "2026-12-16T08:02:32.612Z",
-   "name": "qpmvgm"
-  }
- }
+ "timers": {}
 }

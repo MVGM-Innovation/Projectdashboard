@@ -92,6 +92,19 @@
    "minutes": 29,
    "user": "LTMVGM",
    "createdAt": "2026-12-15T15:45:21.482Z"
+  },
+  {
+   "id": "e_mxpy72wjr7uk0c",
+   "source": "timer",
+   "projectId": "p_mxok0jez396f2n",
+   "phaseId": null,
+   "workType": "Analyse",
+   "description": "Het voorbereiden van de werksessie. Zorgen dat we met meerdere op een whiteboard kunnen werken. Dit werkt nu. Open-Whiteboard in GitHub",
+   "start": "2026-12-16T08:02:00.000Z",
+   "end": "2026-12-16T09:48:00.000Z",
+   "minutes": 106,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-16T09:48:39.360Z"
   }
  ]
 }

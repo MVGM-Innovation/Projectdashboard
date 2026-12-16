@@ -365,6 +365,17 @@
    "minutes": 225,
    "description": "Branding",
    "prevMinutes": 57
+  },
+  {
+   "id": "ev_mxpy739cta107b",
+   "ts": "2026-12-16T09:48:39.360Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxok0jez396f2n",
+   "entryId": "e_mxpy72wjr7uk0c",
+   "minutes": 106,
+   "description": "Het voorbereiden van de werksessie. Zorgen dat we met meerdere op een whiteboard kunnen werken. Dit werkt nu. Open-Whiteboard in GitHub",
+   "source": "timer"
   }
  ]
 }

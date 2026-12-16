@@ -542,6 +542,17 @@
    "minutes": 60,
    "description": "Planner ingericht",
    "prevMinutes": 60
+  },
+  {
+   "id": "ev_mxq2lwnnh7vxqu",
+   "ts": "2026-12-16T11:52:09.107Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxotbtzhh0hozg",
+   "minutes": 240,
+   "description": "Eigen dashboard gebouwd op GitHub",
+   "prevMinutes": 240
   }
  ]
 }

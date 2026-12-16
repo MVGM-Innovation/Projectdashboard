@@ -33,14 +33,15 @@
    "id": "e_mxotbtzhh0hozg",
    "source": "handmatig",
    "projectId": "p_mxolagwrhm2yf8",
-   "phaseId": null,
+   "phaseId": "ph_mxq2jdwaxatcir",
    "workType": "",
    "description": "Eigen dashboard gebouwd op GitHub",
    "start": "2026-12-14T08:00:00.000Z",
    "end": "2026-12-14T12:00:00.000Z",
    "minutes": 240,
    "user": "qpmvgm",
-   "createdAt": "2026-12-15T14:44:36.804Z"
+   "createdAt": "2026-12-15T14:44:36.804Z",
+   "updatedAt": "2026-12-16T11:52:09.107Z"
   },
   {
    "id": "e_mxotcdylxcvejy",

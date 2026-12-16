@@ -298,12 +298,41 @@
    "startDate": "2026-11-02",
    "endDate": "2026-12-23",
    "budgetHours": 20,
-   "phases": [],
+   "phases": [
+    {
+     "id": "ph_mxq2j1vbm3bvzk",
+     "name": "Onderzoeken",
+     "start": "2026-11-02",
+     "end": "2026-11-09",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mxq2j4bzdqv8u9",
+     "name": "Ontwerpen",
+     "start": "2026-11-09",
+     "end": "2026-11-30",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mxq2jdwaxatcir",
+     "name": "Bouwen",
+     "start": "2026-11-30",
+     "end": "2026-12-21",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mxq2kiyfv91nnq",
+     "name": "Uitrollen",
+     "start": "2026-12-22",
+     "end": "2026-12-23",
+     "budgetHours": null
+    }
+   ],
    "milestones": [],
    "archived": false,
    "createdAt": "2026-12-15T10:59:36.278Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-16T11:44:37.845Z",
+   "updatedAt": "2026-12-16T11:51:22.235Z",
    "updatedBy": "qpmvgm"
   }
  ]

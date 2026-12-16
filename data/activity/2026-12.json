@@ -498,6 +498,17 @@
    "fields": [
     "urenbudget"
    ]
+  },
+  {
+   "id": "ev_mxq2kwhorz2054",
+   "ts": "2026-12-16T11:51:22.235Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team",
+   "fields": [
+    "fasering"
+   ]
   }
  ]
 }

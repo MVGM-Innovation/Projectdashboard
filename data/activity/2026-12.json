@@ -398,6 +398,17 @@
    "fields": [
     "fasering"
    ]
+  },
+  {
+   "id": "ev_mxq224kdit3tgb",
+   "ts": "2026-12-16T11:36:46.236Z",
+   "user": "qpmvgm",
+   "type": "entry.edit",
+   "projectId": "p_mxok0jez396f2n",
+   "entryId": "e_mxq0unp89y72vh",
+   "minutes": 62,
+   "description": "Overleg",
+   "prevMinutes": 62
   }
  ]
 }

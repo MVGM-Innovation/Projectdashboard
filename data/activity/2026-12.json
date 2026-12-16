@@ -476,6 +476,17 @@
    "fields": [
     "urenbudget"
    ]
+  },
+  {
+   "id": "ev_mxq2789l9n7o05",
+   "ts": "2026-12-16T11:40:44.313Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxojmmdyckh13v",
+   "name": "KTV-enquetes",
+   "fields": [
+    "urenbudget"
+   ]
   }
  ]
 }

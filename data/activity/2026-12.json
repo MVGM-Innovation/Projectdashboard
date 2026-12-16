@@ -431,6 +431,17 @@
    "minutes": 150,
    "description": "Whiteboard gemaakt met wat we nu hebben staan voor de klachtenmodule.",
    "prevMinutes": 150
+  },
+  {
+   "id": "ev_mxq22yg9ls53l4",
+   "ts": "2026-12-16T11:37:24.968Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance",
+   "fields": [
+    "fasering"
+   ]
   }
  ]
 }

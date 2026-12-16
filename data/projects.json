@@ -112,7 +112,7 @@
      "id": "ph_mxq21lcyo79u1c",
      "name": "Onderzoeken",
      "start": "2026-12-15",
-     "end": "",
+     "end": "2026-12-31",
      "budgetHours": null
     }
    ],
@@ -120,7 +120,7 @@
    "archived": false,
    "createdAt": "2026-12-15T10:23:53.345Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-16T11:36:31.189Z",
+   "updatedAt": "2026-12-16T11:37:24.968Z",
    "updatedBy": "qpmvgm"
   },
   {

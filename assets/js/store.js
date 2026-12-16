@@ -61,6 +61,7 @@ export function initialFiles() {
 const emptyDb = () => ({
   projects: [], entries: [], events: [], live: {}, settings: { ...DEFAULT_SETTINGS }, team: {},
   projectById: new Map(), entriesByProject: new Map(), people: new Map(),
+  notesByProject: new Map(), chatByProject: new Map(),
 });
 
 export const state = {
@@ -97,8 +98,18 @@ export function applyFiles(files) {
   for (const [path, f] of Object.entries(files)) {
     if (path.startsWith('data/entries/')) db.entries.push(...(f?.entries || []));
     else if (path.startsWith('data/activity/')) db.events.push(...(f?.events || []));
+    else if (path.startsWith('data/notes/')) {
+      const pid = path.slice('data/notes/'.length, -'.json'.length);
+      db.notesByProject.set(pid, (f?.notes || []).map((n) => ({ ...n, projectId: pid })));
+    } else if (path.startsWith('data/chat/')) {
+      const pid = path.split('/')[2];
+      if (!db.chatByProject.has(pid)) db.chatByProject.set(pid, []);
+      db.chatByProject.get(pid).push(...(f?.messages || []).map((m) => ({ ...m, projectId: pid })));
+    }
   }
   db.entries.sort((a, b) => (a.start < b.start ? 1 : -1));
+  for (const list of db.chatByProject.values()) list.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
+  for (const list of db.notesByProject.values()) list.sort((a, b) => (!!b.pinned - !!a.pinned) || (a.updatedAt < b.updatedAt ? 1 : -1));
   db.events.sort((a, b) => (a.ts < b.ts ? 1 : -1));
   for (const p of db.projects) { db.projectById.set(p.id, p); db.entriesByProject.set(p.id, []); }
   for (const e of db.entries) {
@@ -116,6 +127,8 @@ export function applyFiles(files) {
   for (const e of db.entries) addPerson(e.user);
   for (const p of db.projects) { addPerson(p.owner); (p.members || []).forEach((m) => addPerson(m)); }
   for (const login of Object.keys(db.live)) addPerson(login, db.live[login]?.name);
+  for (const list of db.chatByProject.values()) for (const m of list) addPerson(m.user);
+  for (const list of db.notesByProject.values()) for (const n of list) { addPerson(n.createdBy); addPerson(n.updatedBy); }
   if (state.user) addPerson(state.user.login, state.user.name);
   state.db = db;
 }
@@ -123,6 +136,8 @@ export function applyFiles(files) {
 export const personName = (login) => state.db.people.get(login)?.name || login || 'onbekend';
 export const projectById = (id) => state.db.projectById.get(id);
 export const projectEntries = (id) => state.db.entriesByProject.get(id) || [];
+export const projectNotes = (id) => state.db.notesByProject.get(id) || [];
+export const projectChat = (id) => state.db.chatByProject.get(id) || [];
 export const isDemo = () => state.backend?.kind === 'demo';
 export const me = () => state.user?.login;
 
@@ -294,9 +309,17 @@ async function doSave(op) {
 }
 
 let pollTimer = null;
+let pollFast = false;
+/** Als de chat open staat sneller controleren (een ongewijzigde stand kost geen API-tegoed). */
+export function setPollFast(fast) {
+  if (fast === pollFast) return;
+  pollFast = fast;
+  if (pollTimer) startPolling();
+  if (fast) syncNow().catch(() => {});
+}
 export function startPolling() {
   stopPolling();
-  const secs = Math.max(10, +CONFIG.pollSeconds || 30);
+  const secs = pollFast ? 5 : Math.max(10, +CONFIG.pollSeconds || 30);
   pollTimer = setInterval(() => { if (document.visibilityState === 'visible') syncNow().catch(() => {}); }, secs * 1000);
 }
 export function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
@@ -304,6 +327,7 @@ export function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTim
 export function disconnect() {
   stopPolling();
   if (state.backend?.kind === 'github') state.backend.clearCache();
+  try { Object.keys(localStorage).filter((k) => k.startsWith('pp:read:')).forEach((k) => localStorage.removeItem(k)); } catch { /* */ }
   clearSession();
   state.session = null; state.backend = null; state.user = null; state.ready = false; state.readOnly = null; state.repoInfo = null;
   applyFiles({});

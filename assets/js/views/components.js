@@ -115,11 +115,14 @@ export function activityText(ev) {
     case 'project.delete': return `verwijderde project <b>${esc(ev.name)}</b>`;
     case 'milestone.done': return `rondde mijlpaal <b>${esc(ev.milestone)}</b> af in ${plink}`;
     case 'settings.update': return 'wijzigde de instellingen';
+    case 'note.create': return `maakte notitie <b>${esc(ev.title || '')}</b> in ${plink}`;
+    case 'note.edit': return `werkte notitie <b>${esc(ev.title || '')}</b> bij in ${plink}`;
+    case 'note.delete': return `verwijderde notitie <b>${esc(ev.title || '')}</b> uit ${plink}`;
     default: return esc(ev.type);
   }
 }
 
-const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : 'folder');
+const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : t.startsWith('note') ? 'note' : 'folder');
 
 export function activityList(events, { showDate = false } = {}) {
   if (!events.length) return '<p class="muted small empty-line">Nog geen activiteit.</p>';

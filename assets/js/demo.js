@@ -163,6 +163,73 @@ export function generateDemo(now, me) {
   events.push({ id: uid('ev_'), ts: addDays(today, -28).toISOString(), user: L.lisa, type: 'milestone.done', projectId: pById('P-2026-001').id, name: pById('P-2026-001').name, milestone: 'Ontwerp goedgekeurd' });
   events.push({ id: uid('ev_'), ts: addDays(today, -3).toISOString(), user: L.noor, type: 'project.update', projectId: pById('P-2026-002').id, name: pById('P-2026-002').name, fields: ['fasering', 'urenbudget'] });
 
+  // Notities en chat
+  const at = (days, h, m) => { const x = addDays(today, days); x.setHours(h, m, 0, 0); return x.toISOString(); };
+  const ago = (min) => new Date(now.getTime() - min * 60000).toISOString();
+  const p1 = pById('P-2026-001');
+  const p2 = pById('P-2026-002');
+  const p3 = pById('P-2026-003');
+  const notes = {
+    [p1.id]: [
+      { id: uid('n_'), title: 'Besluitenlijst stuurgroep', pinned: true, createdBy: L.lisa, createdAt: at(-42, 11, 0), updatedBy: L.lisa, updatedAt: at(-3, 16, 20),
+        body: `# Besluiten
+- **Inloggen** gaat via een magic link per e-mail; geen wachtwoorden.
+- Pilot met 3 complexen in Utrecht, Amersfoort en Zwolle.
+- Betalingen lopen via de bestaande betaalprovider.
+
+# Actiepunten
+- [x] Huisstijl laten goedkeuren door marketing
+- [x] Privacytoets (DPIA) aanvragen
+- [ ] Sandbox-gegevens betaalprovider opvragen bij finance
+- [ ] Pilotcomplexen bevestigen met regiomanagers @${me.login}
+
+Volgende stuurgroep: donderdag 10:00.` },
+      { id: uid('n_'), title: 'Contactpersonen', pinned: false, createdBy: L.noor, createdAt: at(-30, 9, 15), updatedBy: L.noor, updatedAt: at(-30, 9, 15),
+        body: `- Product owner: @${L.lisa}
+- Techniek / ERP-koppeling: @${L.tom}
+- Huurderscommissie: via het servicepunt
+- Finance (betaalprovider): via de financiële administratie` },
+      { id: uid('n_'), title: 'Testscenario’s pilot', pinned: false, createdBy: L.tom, createdAt: at(-6, 14, 0), updatedBy: L.tom, updatedAt: at(-1, 11, 5),
+        body: `# Storing melden
+- [x] Melding met foto vanaf mobiel
+- [ ] Melding zonder foto
+- [ ] Status-updates per e-mail
+
+# Betalen
+- [ ] Openstaande huur betalen
+- [ ] Mislukte betaling netjes afhandelen` },
+    ],
+    [p2.id]: [
+      { id: uid('n_'), title: 'Databronnen ESG', pinned: true, createdBy: L.noor, createdAt: at(-40, 10, 0), updatedBy: L.daan, updatedAt: at(-8, 15, 40),
+        body: `- Energielabels: EP-online (wekelijks bijwerken)
+- Verbruik: exports van de energieleveranciers (maandelijks)
+- Oppervlaktes: vastgoedregister
+
+_Let op:_ meterdata van 4 objecten ontbreekt nog over Q3.` },
+    ],
+  };
+  const chat = {
+    [p1.id]: [
+      [L.lisa, at(-2, 9, 12), 'Goedemorgen! De ERP-koppeling staat op test. Kunnen jullie vandaag de contractgegevens controleren?'],
+      [L.tom, at(-2, 9, 20), 'Doe ik vanmiddag 👍'],
+      [L.noor, at(-2, 14, 3), 'Wireframe van de storingsflow is bijgewerkt na de feedback van de huurderscommissie. Zie de notitie “Testscenario’s pilot” voor wat we gaan testen.'],
+      [L.lisa, at(-1, 10, 30), `@${L.tom} lukt het om de betaalmodule vóór vrijdag op test te zetten?`],
+      [L.tom, at(-1, 10, 41), 'Ja, staat donderdag klaar. Ik heb nog wel de sandbox-gegevens van de betaalprovider nodig.'],
+      [L.lisa, at(-1, 10, 44), 'Vraag ik na bij finance.'],
+      [L.noor, ago(95), `@${me.login} kun jij de pilotcomplexen bevestigen? Dan kunnen we de livegang definitief inplannen.`],
+      [L.tom, ago(40), 'Koppeling met de betaalprovider draait nu op test. Eerste testbetaling is gelukt!'],
+    ],
+    [p2.id]: [
+      [L.noor, at(-3, 15, 2), 'Het dashboard met CO₂ per m² staat klaar voor review.'],
+      [L.daan, at(-3, 15, 30), 'Ziet er goed uit. Kunnen we ook filteren per fonds?'],
+      [L.noor, ago(180), 'Filter per fonds en regio is toegevoegd. Review met de asset managers is nu bezig.'],
+    ],
+    [p3.id]: [
+      [L.tom, at(-5, 13, 10), 'Verdeelsleutels voor de eerste 5 complexen zijn geïmplementeerd, unittests draaien groen.'],
+    ],
+  };
+  for (const [pid, list] of Object.entries(notes)) for (const n of list) events.push({ id: uid('ev_'), ts: n.createdAt, user: n.createdBy, type: 'note.create', projectId: pid, noteId: n.id, title: n.title });
+
   const files = {
     'data/projects.json': { schema: 1, projects },
     'data/settings.json': { schema: 1, teamName: 'Team Digitale Innovatie', workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'], weekHours: 32 },
@@ -178,6 +245,13 @@ export function generateDemo(now, me) {
   for (const e of entries) {
     const path = `data/entries/${monthKey(e.start)}.json`;
     (files[path] ||= { schema: 1, entries: [] }).entries.push(e);
+  }
+  for (const [pid, list] of Object.entries(notes)) files[`data/notes/${pid}.json`] = { schema: 1, notes: list };
+  for (const [pid, list] of Object.entries(chat)) {
+    for (const [user, ts, text] of list) {
+      const path = `data/chat/${pid}/${monthKey(ts)}.json`;
+      (files[path] ||= { schema: 1, messages: [] }).messages.push({ id: uid('m_'), user, text, ts });
+    }
   }
   for (const ev of events) {
     const path = `data/activity/${monthKey(ev.ts)}.json`;

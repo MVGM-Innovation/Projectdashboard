@@ -73,11 +73,12 @@
    "phaseId": null,
    "workType": "Analyse",
    "description": "Branding",
-   "start": "2026-12-15T14:48:00.000Z",
+   "start": "2026-12-15T12:00:00.000Z",
    "end": "2026-12-15T15:45:00.000Z",
-   "minutes": 57,
+   "minutes": 225,
    "user": "qpmvgm",
-   "createdAt": "2026-12-15T15:45:07.946Z"
+   "createdAt": "2026-12-15T15:45:07.946Z",
+   "updatedAt": "2026-12-16T08:04:01.103Z"
   },
   {
    "id": "e_mxovhy8bo65e7b",

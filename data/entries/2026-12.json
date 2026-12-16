@@ -105,6 +105,19 @@
    "minutes": 106,
    "user": "qpmvgm",
    "createdAt": "2026-12-16T09:48:39.360Z"
+  },
+  {
+   "id": "e_mxq0unp89y72vh",
+   "source": "timer",
+   "projectId": "p_mxok0jez396f2n",
+   "phaseId": null,
+   "workType": "Analyse",
+   "description": "Overleg",
+   "start": "2026-12-16T10:00:00.000Z",
+   "end": "2026-12-16T11:02:00.000Z",
+   "minutes": 62,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-16T11:02:58.637Z"
   }
  ]
 }

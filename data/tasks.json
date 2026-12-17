@@ -4,7 +4,7 @@
   {
    "id": "t_mxrcm8nf768h2m",
    "title": "Overleggen of GitHub gebruikt kan worden, met Jeroen.",
-   "notes": "",
+   "notes": "Mogen wij GitHub gebruiken?",
    "projectId": "p_mxolagwrhm2yf8",
    "assignee": "qpmvgm",
    "due": null,
@@ -14,7 +14,8 @@
    "doneBy": null,
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-17T09:20:07.461Z",
-   "updatedAt": "2026-12-17T09:20:07.461Z"
+   "updatedAt": "2026-12-17T09:20:44.956Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

@@ -634,6 +634,17 @@
    "minutes": 64,
    "description": "Onderzocht of Azure ook kan aansluiten bij onze vraagstelling. Met Jeroen besproken dat dit inderdaad kan, wellicht moet ik toch maar is Azure gaan leren hoe wij dus in de toekomst eigen applicaties kunnen bouwen in deze omgeving.",
    "prevMinutes": 64
+  },
+  {
+   "id": "ev_mxrg652cgaedgd",
+   "ts": "2026-12-17T10:59:34.308Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxokced5td94vi",
+   "entryId": "e_mxrg64pzadtwxq",
+   "minutes": 120,
+   "description": "Nagegaan wat we nu hebben en wat er nog moet gebeuren om hierin verder te kunnen. Ook hebben we contact gehad met Martijn om over de toegang via Sogetie te kunnen spreken. Dit blijkt lastiger dan wij dachten.",
+   "source": "handmatig"
   }
  ]
 }

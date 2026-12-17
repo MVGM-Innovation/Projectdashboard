@@ -152,6 +152,19 @@
    "user": "qpmvgm",
    "createdAt": "2026-12-17T10:56:16.206Z",
    "updatedAt": "2026-12-17T10:56:50.676Z"
+  },
+  {
+   "id": "e_mxrg64pzadtwxq",
+   "source": "handmatig",
+   "projectId": "p_mxokced5td94vi",
+   "phaseId": null,
+   "workType": "Ontwikkeling",
+   "description": "Nagegaan wat we nu hebben en wat er nog moet gebeuren om hierin verder te kunnen. Ook hebben we contact gehad met Martijn om over de toegang via Sogetie te kunnen spreken. Dit blijkt lastiger dan wij dachten.",
+   "start": "2026-12-16T13:00:00.000Z",
+   "end": "2026-12-16T15:00:00.000Z",
+   "minutes": 120,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-17T10:59:34.308Z"
   }
  ]
 }

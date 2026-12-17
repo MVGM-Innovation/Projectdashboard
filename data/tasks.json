@@ -9,12 +9,12 @@
    "assignee": "qpmvgm",
    "due": null,
    "priority": "normaal",
-   "done": false,
-   "doneAt": null,
-   "doneBy": null,
+   "done": true,
+   "doneAt": "2026-12-17T11:07:01.529Z",
+   "doneBy": "qpmvgm",
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-17T09:20:07.461Z",
-   "updatedAt": "2026-12-17T09:50:47.772Z",
+   "updatedAt": "2026-12-17T11:07:01.529Z",
    "updatedBy": "qpmvgm"
   }
  ]

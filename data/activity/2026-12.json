@@ -645,6 +645,15 @@
    "minutes": 120,
    "description": "Nagegaan wat we nu hebben en wat er nog moet gebeuren om hierin verder te kunnen. Ook hebben we contact gehad met Martijn om over de toegang via Sogetie te kunnen spreken. Dit blijkt lastiger dan wij dachten.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxrgfq56n78sbj",
+   "ts": "2026-12-17T11:07:01.529Z",
+   "user": "qpmvgm",
+   "type": "task.done",
+   "projectId": "p_mxolagwrhm2yf8",
+   "taskId": "t_mxrcm8nf768h2m",
+   "title": "Overleggen of GitHub gebruikt kan worden, met Jeroen."
   }
  ]
 }

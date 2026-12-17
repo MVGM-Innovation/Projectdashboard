@@ -145,12 +145,13 @@
    "projectId": "p_mxolagwrhm2yf8",
    "phaseId": "ph_mxq2j1vbm3bvzk",
    "workType": "Ontwerp",
-   "description": "Onderzocht of Azure ook kan aansluiten bij onze vraagstelling. Met jeroen besproken dat dit inderdaad kan, wellicht moet ik toch maar is Azure gaan leren hoe wij dus in de toekomst eigen applicaties kunnen bouwen in deze omgeving.",
+   "description": "Onderzocht of Azure ook kan aansluiten bij onze vraagstelling. Met Jeroen besproken dat dit inderdaad kan, wellicht moet ik toch maar is Azure gaan leren hoe wij dus in de toekomst eigen applicaties kunnen bouwen in deze omgeving.",
    "start": "2026-12-17T09:50:00.000Z",
    "end": "2026-12-17T10:54:00.000Z",
    "minutes": 64,
    "user": "qpmvgm",
-   "createdAt": "2026-12-17T10:56:16.206Z"
+   "createdAt": "2026-12-17T10:56:16.206Z",
+   "updatedAt": "2026-12-17T10:56:50.676Z"
   }
  ]
 }

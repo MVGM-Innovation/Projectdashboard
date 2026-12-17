@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "notes": [
+  {
+   "id": "n_mxric3ntontjqu",
+   "title": "Projectplanner naar Azure",
+   "body": "Het idee is nu om de applicatie naar de Azure omgeving te verhuizen. Zo blijft de data bij MVGM en kunnen de werknemers makkelijker inloggen.",
+   "pinned": false,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-17T12:00:12.117Z",
+   "updatedBy": "qpmvgm",
+   "updatedAt": "2026-12-17T12:00:12.117Z"
+  }
+ ]
+}

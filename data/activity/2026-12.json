@@ -654,6 +654,15 @@
    "projectId": "p_mxolagwrhm2yf8",
    "taskId": "t_mxrcm8nf768h2m",
    "title": "Overleggen of GitHub gebruikt kan worden, met Jeroen."
+  },
+  {
+   "id": "ev_mxric40m6f6snc",
+   "ts": "2026-12-17T12:00:12.117Z",
+   "user": "qpmvgm",
+   "type": "note.create",
+   "projectId": "p_mxolagwrhm2yf8",
+   "noteId": "n_mxric3ntontjqu",
+   "title": "Projectplanner naar Azure"
   }
  ]
 }

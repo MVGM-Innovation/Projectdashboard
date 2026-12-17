@@ -19,6 +19,8 @@ import { guardWrite } from './diagnose.js';
 import {
   notesTab, noteActions, chatTab, chatActions, mountChat, updateChat, unreadInfo, notesCount, richText,
 } from './collab.js';
+import { projectTasksTab } from './tasks.js';
+import { projectTasks } from '../store.js';
 import { setPollFast, projectNotes } from '../store.js';
 
 const view = { tab: 'overzicht', user: '', range: 'alles' };
@@ -142,6 +144,7 @@ export default {
     const tabs = [
       ['overzicht', 'Overzicht'],
       ['uren', `Uren <span class="count">${s.entries.length}</span>`],
+      ['taken', `Taken${(() => { const n = projectTasks(p.id).filter((t) => !t.done).length; return n ? ` <span class="count">${n}</span>` : ''; })()}`],
       ['notities', `Notities${nNotes ? ` <span class="count">${nNotes}</span>` : ''}`],
       ['chat', `Chat${unread.count ? ` <span class="count unread${unread.mention ? ' mention' : ''}" title="${unread.count} ongelezen">${unread.mention ? '@ ' : ''}${unread.count}</span>` : ''}`],
       ['activiteit', 'Activiteit'],
@@ -166,7 +169,7 @@ export default {
       </section>
       ${kpis(p, s)}
       <nav class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'active' : ''}" data-action="project:tab" data-tab="${k}">${l}</button>`).join('')}</nav>
-      ${view.tab === 'overzicht' ? overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
+      ${view.tab === 'overzicht' ? overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'taken' ? projectTasksTab(p) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
   },
   mount(root, id) {
     setPollFast(view.tab === 'chat' && !!projectById(id));

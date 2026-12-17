@@ -8,6 +8,7 @@ import { filterEntries, weeklyByProject, projectStats, totalsBy } from '../stats
 import {
   timerCard, timerCardActions, liveList, activityList, projectHealthTable, kpi, cardHead, tableToggleBtn, weeklyTable,
 } from './components.js';
+import { myTasksCard } from './tasks.js';
 
 export default {
   title: 'Dashboard',
@@ -47,11 +48,14 @@ export default {
       </section>
 
       <section class="grid grid-main">
-        <div>${timerCard()}</div>
-        <div class="card">
-          ${cardHead('Nu bezig', `<span class="count">${Object.keys(state.db.live).length}</span>`, 'Live timers van het team')}
-          ${liveList()}
+        <div class="stack-col">
+          ${timerCard()}
+          <div class="card">
+            ${cardHead('Nu bezig', `<span class="count">${Object.keys(state.db.live).length}</span>`, 'Live timers van het team')}
+            ${liveList()}
+          </div>
         </div>
+        ${myTasksCard()}
       </section>
 
       <section class="grid grid-main">

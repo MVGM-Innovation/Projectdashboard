@@ -115,6 +115,9 @@ export function activityText(ev) {
     case 'project.delete': return `verwijderde project <b>${esc(ev.name)}</b>`;
     case 'milestone.done': return `rondde mijlpaal <b>${esc(ev.milestone)}</b> af in ${plink}`;
     case 'settings.update': return 'wijzigde de instellingen';
+    case 'task.create': return `maakte taak <b>${esc(ev.title || '')}</b>${ev.assignee && ev.assignee !== ev.user ? ` voor <b>${esc(personName(ev.assignee))}</b>` : ''}${p ? ` in ${plink}` : ''}`;
+    case 'task.assign': return `gaf taak <b>${esc(ev.title || '')}</b> aan <b>${esc(personName(ev.assignee))}</b>${p ? ` in ${plink}` : ''}`;
+    case 'task.done': return `rondde taak <b>${esc(ev.title || '')}</b> af${p ? ` in ${plink}` : ''}`;
     case 'note.create': return `maakte notitie <b>${esc(ev.title || '')}</b> in ${plink}`;
     case 'note.edit': return `werkte notitie <b>${esc(ev.title || '')}</b> bij in ${plink}`;
     case 'note.delete': return `verwijderde notitie <b>${esc(ev.title || '')}</b> uit ${plink}`;
@@ -122,7 +125,7 @@ export function activityText(ev) {
   }
 }
 
-const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : t.startsWith('note') ? 'note' : 'folder');
+const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : t.startsWith('note') ? 'note' : t.startsWith('task') ? 'tasks' : 'folder');
 
 export function activityList(events, { showDate = false } = {}) {
   if (!events.length) return '<p class="muted small empty-line">Nog geen activiteit.</p>';

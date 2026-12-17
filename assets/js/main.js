@@ -16,6 +16,8 @@ import planning from './views/planning.js';
 import activity from './views/activity.js';
 import reports from './views/reports.js';
 import settings from './views/settings.js';
+import tasks, { taskActions, checkNewTasks, myUrgentCount, openTaskModal } from './views/tasks.js';
+import { anyModalOpen as modalOpen } from './ui.js';
 import { renderLogin, renderInit, loginActions } from './views/login.js';
 import { openDiagnostics } from './views/diagnose.js';
 import { oauthEnabled, startOAuth, completeOAuthIfPresent } from './auth-oauth.js';
@@ -33,6 +35,7 @@ if (window.top !== window.self) {
 const ROUTES = [
   { re: /^\/?$/, view: dashboard, nav: 'dashboard' },
   { re: /^\/uren$/, view: hours, nav: 'uren' },
+  { re: /^\/taken$/, view: tasks, nav: 'taken' },
   { re: /^\/projecten$/, view: projects, nav: 'projecten' },
   { re: /^\/project\/([^/]+)$/, view: project, nav: 'projecten' },
   { re: /^\/planning$/, view: planning, nav: 'planning' },
@@ -44,6 +47,7 @@ const ROUTES = [
 const NAV = [
   { key: 'dashboard', href: '#/', label: 'Dashboard', icon: 'dashboard' },
   { key: 'uren', href: '#/uren', label: 'Mijn uren', icon: 'clock' },
+  { key: 'taken', href: '#/taken', label: 'Taken', icon: 'tasks' },
   { key: 'projecten', href: '#/projecten', label: 'Projecten', icon: 'folder' },
   { key: 'planning', href: '#/planning', label: 'Planning', icon: 'gantt' },
   { key: 'activiteit', href: '#/activiteit', label: 'Activiteit', icon: 'activity' },
@@ -54,6 +58,7 @@ const NAV = [
 /* ---------- Acties (event delegation) ---------- */
 const actions = {
   ...loginActions,
+  ...taskActions,
   'timer:start': (el) => startTimerFlow({ projectId: el.dataset.project, phaseId: el.dataset.phase || undefined }),
   'timer:stop': () => stopTimerFlow(),
   'entry:new': (el) => openEntryModal(null, { projectId: el.dataset.project || '', date: el.dataset.date || '' }),
@@ -150,6 +155,7 @@ function shellHtml() {
         <button class="icon-btn menu-btn" data-action="nav:toggle" aria-label="Menu">${icon('menu')}</button>
         <div class="topbar-title" id="page-title"></div>
         <div class="topbar-right">
+          <button class="btn btn-ghost btn-sm task-add-btn" data-action="task:new" title="Taak toevoegen (sneltoets T)">${icon('tasks')}<span>Taak</span><kbd>T</kbd></button>
           <div id="timer-pill"></div>
           <button class="sync" id="sync-ind" data-action="sync:now"></button>
           <div class="user-menu">
@@ -230,6 +236,13 @@ export function render() {
 function updateChrome() {
   const pill = document.getElementById('timer-pill');
   if (pill) pill.innerHTML = timerPillHtml();
+  const taskNav = document.querySelector('[data-nav="taken"]');
+  if (taskNav) {
+    const n = state.ready ? myUrgentCount() : 0;
+    let b = taskNav.querySelector('.nav-badge');
+    if (n && !b) { b = document.createElement('span'); b.className = 'nav-badge'; taskNav.appendChild(b); }
+    if (b) { if (n) { b.textContent = String(n); b.title = `${n} taken voor vandaag of te laat`; } else b.remove(); }
+  }
   const projNav = document.querySelector('[data-nav="projecten"]');
   if (projNav) {
     const n = state.ready ? totalUnread() : 0;
@@ -252,6 +265,13 @@ function safeRender() {
   const a = document.activeElement;
   const main = document.getElementById('main');
   if (main && a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+    // Een leeg snel-invoerveld (bijv. "Nieuwe taak") mag gewoon mee-verversen; daarna komt de focus terug.
+    if (a.matches('[data-soft-focus]') && !a.value) {
+      const idx = [...main.querySelectorAll('[data-soft-focus]')].indexOf(a);
+      render();
+      main.querySelectorAll('[data-soft-focus]')[idx]?.focus({ preventScroll: true });
+      return;
+    }
     const route = currentRoute();
     if (route.view.update && route.view.update(main, ...route.params)) { updateChrome(); return; }
     pendingRender = true;
@@ -268,11 +288,23 @@ subscribe((reason) => {
     const route = currentRoute();
     const viewing = route.view === project && document.visibilityState === 'visible' ? route.view.currentChat?.() : null;
     checkNewMessages({ viewingPid: viewing });
+    checkNewTasks();
   }
   safeRender();
 });
 
 window.addEventListener('pp:read', () => updateChrome());
+
+// Sneltoets T: taak toevoegen (niet tijdens typen of als er al een venster open is)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 't' && e.key !== 'T') return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const el = e.target;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if (!state.ready || !state.session || state.needsInit || modalOpen()) return;
+  e.preventDefault();
+  openTaskModal();
+});
 
 setOpenChatHook((pid) => {
   project.openTab(pid, 'chat');
@@ -307,6 +339,7 @@ export async function boot(session, { fresh = false } = {}) {
     startPolling();
     render();
     checkNewMessages();
+    checkNewTasks();
     if (fresh && state.user) toast(`Ingelogd als ${personName(state.user.login)} (@${state.user.login})`, 'success', { timeout: 3500 });
   } catch (e) {
     console.error(e);

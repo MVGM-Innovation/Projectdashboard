@@ -612,6 +612,17 @@
    "taskId": "t_mxrcm8nf768h2m",
    "title": "Overleggen of GitHub gebruikt kan worden, met Jeroen.",
    "assignee": "qpmvgm"
+  },
+  {
+   "id": "ev_mxrg1w7ixw6x4v",
+   "ts": "2026-12-17T10:56:16.206Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxrg1vuj974jbw",
+   "minutes": 64,
+   "description": "Onderzocht of Azure ook kan aansluiten bij onze vraagstelling. Met jeroen besproken dat dit inderdaad kan, wellicht moet ik toch maar is Azure gaan leren hoe wij dus in de toekomst eigen applicaties kunnen bouwen in deze omgeving.",
+   "source": "timer"
   }
  ]
 }

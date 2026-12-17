@@ -1,13 +1,4 @@
 {
  "schema": 1,
- "timers": {
-  "qpmvgm": {
-   "projectId": "p_mxolagwrhm2yf8",
-   "phaseId": "ph_mxq2j1vbm3bvzk",
-   "workType": "Ontwerp",
-   "description": "",
-   "startedAt": "2026-12-17T09:50:05.142Z",
-   "name": "qpmvgm"
-  }
- }
+ "timers": {}
 }

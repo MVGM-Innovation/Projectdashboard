@@ -125,6 +125,19 @@
    "user": "qpmvgm",
    "createdAt": "2026-12-16T11:02:58.637Z",
    "updatedAt": "2026-12-16T11:36:46.236Z"
+  },
+  {
+   "id": "e_mxrcfe9zcqephu",
+   "source": "handmatig",
+   "projectId": "p_mxokced5td94vi",
+   "phaseId": null,
+   "workType": "Overleg",
+   "description": "Overleg met Verdel",
+   "start": "2026-12-17T09:00:00.000Z",
+   "end": "2026-12-17T09:15:00.000Z",
+   "minutes": 15,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-17T09:14:48.143Z"
   }
  ]
 }

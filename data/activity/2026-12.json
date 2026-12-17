@@ -591,6 +591,17 @@
    "projectId": "p_mxoinm1xyzyz3r",
    "noteId": "n_mxrayktlqhsqrw",
    "title": "Projectgroep"
+  },
+  {
+   "id": "ev_mxrcfemoouketf",
+   "ts": "2026-12-17T09:14:48.143Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxokced5td94vi",
+   "entryId": "e_mxrcfe9zcqephu",
+   "minutes": 15,
+   "description": "Overleg met Verdel",
+   "source": "handmatig"
   }
  ]
 }

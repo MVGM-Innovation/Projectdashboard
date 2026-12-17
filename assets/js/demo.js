@@ -228,11 +228,36 @@ _Let op:_ meterdata van 4 objecten ontbreekt nog over Q3.` },
       [L.tom, at(-5, 13, 10), 'Verdeelsleutels voor de eerste 5 complexen zijn geïmplementeerd, unittests draaien groen.'],
     ],
   };
+  // Taken
+  const task = (title, { project = null, assignee = me.login, by = assignee, due = null, prio = false, done = null, created = -3, notes: tn = '' } = {}) => ({
+    id: uid('t_'), title, notes: tn, projectId: project?.id || null, assignee, due: due == null ? null : d(due), priority: prio ? 'hoog' : 'normaal',
+    done: done != null, doneAt: done != null ? at(done, 15, 10) : null, doneBy: done != null ? assignee : null,
+    createdBy: by, createdAt: at(created, 9, 30), updatedAt: at(done != null ? done : created, 9, 30),
+  });
+  const tasks = [
+    task('Pilotcomplexen bevestigen met regiomanagers', { project: p1, by: L.lisa, due: -1, prio: true, created: -6, tn: 'Utrecht, Amersfoort en Zwolle. Graag ook de planning van de livegang meenemen.' }),
+    task('Urenoverzicht november controleren', { due: 0, created: -2 }),
+    task('Feedback geven op ESG-dashboard', { project: p2, by: L.noor, due: 2, created: -1 }),
+    task('Offerte nieuwe datakoppeling opvragen', { due: 10, created: -4 }),
+    task('Idee: storingsmeldingen koppelen aan onderhoudsplanning', { created: -1 }),
+    task('Kick-off ESG voorbereiden', { project: p2, done: -40, created: -47 }),
+    task('Sandbox-gegevens betaalprovider opvragen bij finance', { project: p1, assignee: L.lisa, due: 1, created: -1 }),
+    task('Betaalmodule op test zetten', { project: p1, assignee: L.tom, by: L.lisa, due: 2, prio: true, created: -1 }),
+    task('Meterdata Q3 aanvullen', { project: p2, assignee: L.noor, due: -2, created: -9 }),
+    task('Verdeelsleutels complex 6 t/m 10', { project: p3, assignee: L.daan, by: L.tom, due: 6, created: -5 }),
+    task('ERP-koppeling op test zetten', { project: p1, assignee: L.tom, by: L.lisa, done: -2, created: -12 }),
+  ];
+  for (const t of tasks) {
+    if (t.projectId || t.assignee !== t.createdBy) events.push({ id: uid('ev_'), ts: t.createdAt, user: t.createdBy, type: 'task.create', projectId: t.projectId, taskId: t.id, title: t.title, assignee: t.assignee });
+    if (t.done && t.projectId) events.push({ id: uid('ev_'), ts: t.doneAt, user: t.doneBy, type: 'task.done', projectId: t.projectId, taskId: t.id, title: t.title });
+  }
+
   for (const [pid, list] of Object.entries(notes)) for (const n of list) events.push({ id: uid('ev_'), ts: n.createdAt, user: n.createdBy, type: 'note.create', projectId: pid, noteId: n.id, title: n.title });
 
   const files = {
     'data/projects.json': { schema: 1, projects },
     'data/settings.json': { schema: 1, teamName: 'Team Digitale Innovatie', workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'], weekHours: 32 },
+    'data/tasks.json': { schema: 1, tasks },
     'data/team.json': { schema: 1, members: Object.fromEntries(people.map((x) => [x.login, { name: x.name, since: addDays(today, -140).toISOString() }])) },
     'data/live.json': {
       schema: 1,

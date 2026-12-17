@@ -47,6 +47,7 @@ export const DATA_FILES = {
   settings: 'data/settings.json',
   live: 'data/live.json',
   team: 'data/team.json',
+  tasks: 'data/tasks.json',
 };
 
 export function initialFiles() {
@@ -62,6 +63,7 @@ const emptyDb = () => ({
   projects: [], entries: [], events: [], live: {}, settings: { ...DEFAULT_SETTINGS }, team: {},
   projectById: new Map(), entriesByProject: new Map(), people: new Map(),
   notesByProject: new Map(), chatByProject: new Map(),
+  tasks: [], tasksByProject: new Map(),
 });
 
 export const state = {
@@ -95,6 +97,12 @@ export function applyFiles(files) {
   db.settings = { ...DEFAULT_SETTINGS, ...(files[DATA_FILES.settings] || {}) };
   db.live = files[DATA_FILES.live]?.timers || {};
   db.team = files[DATA_FILES.team]?.members || {};
+  db.tasks = (files[DATA_FILES.tasks]?.tasks || []).slice();
+  for (const t of db.tasks) {
+    if (!t.projectId) continue;
+    if (!db.tasksByProject.has(t.projectId)) db.tasksByProject.set(t.projectId, []);
+    db.tasksByProject.get(t.projectId).push(t);
+  }
   for (const [path, f] of Object.entries(files)) {
     if (path.startsWith('data/entries/')) db.entries.push(...(f?.entries || []));
     else if (path.startsWith('data/activity/')) db.events.push(...(f?.events || []));
@@ -129,6 +137,7 @@ export function applyFiles(files) {
   for (const login of Object.keys(db.live)) addPerson(login, db.live[login]?.name);
   for (const list of db.chatByProject.values()) for (const m of list) addPerson(m.user);
   for (const list of db.notesByProject.values()) for (const n of list) { addPerson(n.createdBy); addPerson(n.updatedBy); }
+  for (const t of db.tasks) { addPerson(t.assignee); addPerson(t.createdBy); }
   if (state.user) addPerson(state.user.login, state.user.name);
   state.db = db;
 }
@@ -138,6 +147,7 @@ export const projectById = (id) => state.db.projectById.get(id);
 export const projectEntries = (id) => state.db.entriesByProject.get(id) || [];
 export const projectNotes = (id) => state.db.notesByProject.get(id) || [];
 export const projectChat = (id) => state.db.chatByProject.get(id) || [];
+export const projectTasks = (id) => state.db.tasksByProject.get(id) || [];
 export const isDemo = () => state.backend?.kind === 'demo';
 export const me = () => state.user?.login;
 

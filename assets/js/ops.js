@@ -322,6 +322,69 @@ export function deleteMessage(projectId, id) {
   });
 }
 
+/* ---------- Taken ---------- */
+const taskFile = (t) => t.get(DATA_FILES.tasks, { schema: 1, tasks: [] });
+const findTask = (f, id) => {
+  const task = f.tasks.find((x) => x.id === id);
+  if (!task) throw new Error('Deze taak bestaat niet meer (mogelijk net verwijderd door een collega).');
+  return task;
+};
+// Alleen taken die anderen raken komen in de activiteit (niet elke persoonlijke to-do)
+const taskIsShared = (task, user) => !!task.projectId || (task.assignee && task.assignee !== user.login);
+
+export function createTask(data) {
+  const id = uid('t_');
+  const o = op(`☑️ Taak: ${short(data.title, 70)}${data.assignee && data.assignee !== state.user?.login ? ` → @${data.assignee}` : ''}`, (t, now, user) => {
+    const f = taskFile(t);
+    const task = {
+      id, title: data.title, notes: data.notes || '', projectId: data.projectId || null, assignee: data.assignee || user.login,
+      due: data.due || null, priority: data.priority || 'normaal', done: false, doneAt: null, doneBy: null,
+      createdBy: user.login, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    };
+    f.tasks.push(task);
+    t.put(DATA_FILES.tasks, f);
+    if (taskIsShared(task, user)) t.event({ type: 'task.create', projectId: task.projectId, taskId: id, title: task.title, assignee: task.assignee });
+  });
+  return { ...o, id };
+}
+
+export function updateTask(id, patch) {
+  const cur = state.db.tasks.find((x) => x.id === id);
+  return op(`☑️ Taak bijgewerkt: ${short(patch.title || cur?.title || '', 70)}`, (t, now, user) => {
+    const f = taskFile(t);
+    const task = findTask(f, id);
+    const reassigned = patch.assignee && patch.assignee !== task.assignee;
+    Object.assign(task, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+    t.put(DATA_FILES.tasks, f);
+    if (reassigned && task.assignee !== user.login) t.event({ type: 'task.assign', projectId: task.projectId, taskId: id, title: task.title, assignee: task.assignee });
+  });
+}
+
+export function setTaskDone(id, done) {
+  const cur = state.db.tasks.find((x) => x.id === id);
+  return op(`${done ? '✅ Taak afgerond' : '↩️ Taak heropend'}: ${short(cur?.title || '', 70)}`, (t, now, user) => {
+    const f = taskFile(t);
+    const task = findTask(f, id);
+    if (!!task.done === !!done) return;
+    task.done = !!done;
+    task.doneAt = done ? now.toISOString() : null;
+    task.doneBy = done ? user.login : null;
+    task.updatedAt = now.toISOString();
+    t.put(DATA_FILES.tasks, f);
+    if (done && taskIsShared(task, user)) t.event({ type: 'task.done', projectId: task.projectId, taskId: id, title: task.title });
+  });
+}
+
+export function deleteTask(id) {
+  const cur = state.db.tasks.find((x) => x.id === id);
+  return op(`🗑️ Taak verwijderd: ${short(cur?.title || '', 70)}`, (t) => {
+    const f = taskFile(t);
+    if (!f.tasks.some((x) => x.id === id)) return;
+    f.tasks = f.tasks.filter((x) => x.id !== id);
+    t.put(DATA_FILES.tasks, f);
+  });
+}
+
 /* ---------- Instellingen ---------- */
 export function saveSettings(patch) {
   return op('⚙️ Instellingen bijgewerkt', (t) => {

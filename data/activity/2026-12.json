@@ -564,6 +564,15 @@
    "minutes": 240,
    "description": "Verder met bouwen van Github omgeving",
    "prevMinutes": 240
+  },
+  {
+   "id": "ev_mxrayl6t16c63w",
+   "ts": "2026-12-17T08:33:43.876Z",
+   "user": "qpmvgm",
+   "type": "note.create",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "noteId": "n_mxrayktlqhsqrw",
+   "title": "Projectgroep"
   }
  ]
 }

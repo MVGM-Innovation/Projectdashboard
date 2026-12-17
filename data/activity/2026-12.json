@@ -602,6 +602,16 @@
    "minutes": 15,
    "description": "Overleg met Verdel",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxrcm90mgrpxph",
+   "ts": "2026-12-17T09:20:07.461Z",
+   "user": "qpmvgm",
+   "type": "task.create",
+   "projectId": "p_mxolagwrhm2yf8",
+   "taskId": "t_mxrcm8nf768h2m",
+   "title": "Overleggen of GitHub gebruikt kan worden, met Jeroen.",
+   "assignee": "qpmvgm"
   }
  ]
 }

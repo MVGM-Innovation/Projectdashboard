@@ -1,13 +1,4 @@
 {
  "schema": 1,
- "timers": {
-  "qpmvgm": {
-   "projectId": "p_mxolagwrhm2yf8",
-   "phaseId": "ph_mxq2jdwaxatcir",
-   "workType": "",
-   "description": "Overleggen of GitHub gebruikt kan worden, met Jeroen.",
-   "startedAt": "2026-12-17T09:20:12.203Z",
-   "name": "qpmvgm"
-  }
- }
+ "timers": {}
 }

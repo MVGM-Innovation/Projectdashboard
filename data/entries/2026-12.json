@@ -165,6 +165,19 @@
    "minutes": 120,
    "user": "qpmvgm",
    "createdAt": "2026-12-17T10:59:34.308Z"
+  },
+  {
+   "id": "e_mxx3l0q40vtvqt",
+   "source": "timer",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": "ph_mxq2jdwaxatcir",
+   "workType": "Ontwerp",
+   "description": "Onderzoeken hoe dit werkt met Azure. Moeten een resourcegroep hebben van VVE waar we dit ook onder kunnen gaan hangen. Verder werkt het hetzelfde als Github Pages. We moeten Azure koppelen aan een Git repository vanuit daar kunnen we deze app laten werken.",
+   "start": "2026-12-21T08:23:00.000Z",
+   "end": "2026-12-21T09:53:00.000Z",
+   "minutes": 90,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-21T09:53:52.929Z"
   }
  ]
 }

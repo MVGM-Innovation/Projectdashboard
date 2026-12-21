@@ -681,6 +681,17 @@
    "projectId": "p_mxoinm1xyzyz3r",
    "noteId": "n_mxrayktlqhsqrw",
    "title": "Projectgroep"
+  },
+  {
+   "id": "ev_mxx3l2jmcfhzzd",
+   "ts": "2026-12-21T09:53:52.929Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxx3l0q40vtvqt",
+   "minutes": 90,
+   "description": "Onderzoeken hoe dit werkt met Azure. Moeten een resourcegroep hebben van VVE waar we dit ook onder kunnen gaan hangen. Verder werkt het hetzelfde als Github Pages. We moeten Azure koppelen aan een Git repository vanuit daar kunnen we deze app laten werken.",
+   "source": "timer"
   }
  ]
 }

@@ -732,6 +732,15 @@
     "weekHours",
     "workTypes"
    ]
+  },
+  {
+   "id": "ev_mxxf37t7ow9b0v",
+   "ts": "2026-12-21T15:15:55.339Z",
+   "user": "qpmvgm",
+   "type": "note.create",
+   "projectId": "p_mxolagwrhm2yf8",
+   "noteId": "n_mxxf37fo8u6uqz",
+   "title": "How to Azure?"
   }
  ]
 }

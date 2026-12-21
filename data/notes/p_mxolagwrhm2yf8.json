@@ -10,6 +10,16 @@
    "createdAt": "2026-12-17T12:00:12.117Z",
    "updatedBy": "qpmvgm",
    "updatedAt": "2026-12-17T12:00:12.117Z"
+  },
+  {
+   "id": "n_mxxf37fo8u6uqz",
+   "title": "How to Azure?",
+   "body": "Azure werkt het zelfde als met Github. Dit moet ingeladen worden en Microsoft Azure maakt zelf de juiste bestanden aan.",
+   "pinned": false,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-21T15:15:55.339Z",
+   "updatedBy": "qpmvgm",
+   "updatedAt": "2026-12-21T15:15:55.339Z"
   }
  ]
 }

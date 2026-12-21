@@ -49,6 +49,11 @@ const P = {
   chat: '<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.5a8 8 0 1 1 15.1-4z"/>',
   note: '<path d="M5 4a1 1 0 0 1 1-1h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h5"/>',
   send: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
+  kanban: '<rect x="3" y="4" width="5" height="15" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="16" y="4" width="5" height="13" rx="1.5"/>',
+  grip: '<circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none"/>',
+  more: '<circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none"/>',
+  arrowUp: '<path d="M12 19V5m0 0-6 6m6-6 6 6"/>',
+  arrowDown: '<path d="M12 5v14m0 0-6-6m6 6 6-6"/>',
 };
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 
@@ -214,4 +219,81 @@ export function initTooltip() {
 
 export function emptyState(title, text = '', action = '') {
   return `<div class="empty"><div class="empty-art">${icon('folder')}</div><h3>${esc(title)}</h3>${text ? `<p>${text}</p>` : ''}${action}</div>`;
+}
+
+/* ---------- Slot tegen verversen (bijv. tijdens slepen op het kanbanbord) ---------- */
+export const uiLock = { dragging: false };
+
+/* ---------- Klein actiemenu (popover) ---------- */
+let menuState = null;
+export function closeMenu({ restoreFocus = false } = {}) {
+  if (!menuState) return;
+  const { el, anchor, cleanup } = menuState;
+  menuState = null;
+  cleanup();
+  el.remove();
+  anchor.setAttribute('aria-expanded', 'false');
+  if (restoreFocus && anchor.isConnected) anchor.focus();
+}
+
+/**
+ * items: [{ heading }] | [{ sep: true }] | [{ label, icon, run, disabled, current, hint }]
+ * Werkt met muis, toetsenbord (pijltjes, Enter, Esc) en aanraking.
+ */
+export function openMenu(anchor, items, { label = 'Acties' } = {}) {
+  if (menuState?.anchor === anchor) { closeMenu({ restoreFocus: true }); return; }
+  closeMenu();
+  const el = document.createElement('div');
+  el.className = 'popmenu';
+  el.setAttribute('role', 'menu');
+  el.setAttribute('aria-label', label);
+  el.innerHTML = items.map((it, i) => {
+    if (it.heading) return `<div class="popmenu-h" role="presentation">${esc(it.heading)}</div>`;
+    if (it.sep) return '<hr role="separator">';
+    return `<button type="button" role="menuitem" data-i="${i}"${it.disabled ? ' disabled' : ''}${it.current ? ' aria-current="true" class="current"' : ''}>${it.icon ? icon(it.icon) : '<span class="icon"></span>'}<span>${esc(it.label)}</span>${it.hint ? `<small>${esc(it.hint)}</small>` : ''}</button>`;
+  }).join('');
+  document.body.appendChild(el);
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
+  el.style.left = `${left}px`;
+  el.style.top = `${Math.max(8, top)}px`;
+  anchor.setAttribute('aria-expanded', 'true');
+  const buttons = () => [...el.querySelectorAll('button:not([disabled])')];
+  const onClick = (e) => {
+    const b = e.target.closest('button[data-i]');
+    if (!b || b.disabled) return;
+    const it = items[+b.dataset.i];
+    closeMenu({ restoreFocus: true });
+    Promise.resolve(it.run?.()).catch((er) => toast(er.message || String(er), 'error'));
+  };
+  const onKey = (e) => {
+    const list = buttons();
+    const i = list.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu({ restoreFocus: true }); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); list[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); list[list.length - 1]?.focus(); }
+    else if (e.key === 'Tab') closeMenu();
+  };
+  const onDown = (e) => { if (!el.contains(e.target) && !anchor.contains(e.target)) closeMenu(); };
+  const onScroll = (e) => { if (!el.contains(e.target)) closeMenu(); };
+  el.addEventListener('click', onClick);
+  el.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('scroll', onScroll, true);
+  window.addEventListener('resize', onScroll);
+  menuState = {
+    el, anchor,
+    cleanup: () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onScroll);
+    },
+  };
+  (el.querySelector('button.current:not([disabled])') || buttons()[0])?.focus({ preventScroll: true });
 }

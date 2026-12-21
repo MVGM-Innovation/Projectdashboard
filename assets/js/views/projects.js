@@ -15,8 +15,15 @@ import { projectStats } from '../stats.js';
 import { myTimer } from '../timer.js';
 import { guardWrite } from './diagnose.js';
 import { unreadInfo, notesCount } from './collab.js';
+import { boardHtml, boardActions, printBoard } from './board.js';
 
-const view = { q: '', status: 'open', layout: 'cards' };
+const LAYOUT_KEY = 'pp:projects-layout';
+const view = { q: '', status: 'open', layout: readLayout(), mine: false };
+
+function readLayout() {
+  try { const v = localStorage.getItem(LAYOUT_KEY); if (['cards', 'list', 'board'].includes(v)) return v; } catch { /* */ }
+  return 'cards';
+}
 
 const STATUS_FILTERS = [
   ['open', 'Lopend'], ['actief', 'Actief'], ['gepland', 'Gepland'], ['onhold', 'On hold'], ['idee', 'Idee'], ['afgerond', 'Afgerond'], ['archief', 'Archief'], ['alle', 'Alle'],
@@ -24,11 +31,15 @@ const STATUS_FILTERS = [
 
 function filtered() {
   const q = view.q.trim().toLowerCase();
-  return sortedProjects({ includeArchived: view.status === 'archief' || view.status === 'alle' }).filter((p) => {
+  const board = view.layout === 'board';
+  const login = me();
+  return sortedProjects({ includeArchived: !board && (view.status === 'archief' || view.status === 'alle') }).filter((p) => {
+    if (view.mine && p.owner !== login && !(p.members || []).includes(login)) return false;
+    if (q && !`${p.name} ${p.code || ''} ${p.client || ''} ${p.description || ''}`.toLowerCase().includes(q)) return false;
+    if (board) return true; // op het bord zijn de statussen de kolommen
     if (view.status === 'archief' && !p.archived) return false;
     if (view.status === 'open' && !['actief', 'gepland', 'onhold'].includes(p.status)) return false;
     if (!['open', 'archief', 'alle'].includes(view.status) && p.status !== view.status) return false;
-    if (q && !`${p.name} ${p.code || ''} ${p.client || ''} ${p.description || ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 }
@@ -74,11 +85,21 @@ function projectRow(p, now) {
   </tr>`;
 }
 
+const TABLE_HEAD = '<tr><th>Project</th><th>Fase</th><th>Status</th><th class="w-progress">Budget vs. tijd</th><th class="num">Uren</th><th>Start</th><th>Deadline</th><th>Leider</th></tr>';
+
+function contentHtml() {
+  const now = new Date();
+  const list = filtered();
+  if (!state.db.projects.length) return emptyState('Nog geen projecten', 'Maak je eerste project aan met een urenbudget, deadline en fasering. Daarna kan het team er direct uren op schrijven.', `<button class="btn btn-primary" data-action="project:new">${icon('plus')}Nieuw project</button>`);
+  if (view.layout === 'board') return boardHtml(list);
+  if (!list.length) return emptyState('Geen projecten gevonden', 'Pas je zoekterm of filter aan.');
+  if (view.layout === 'cards') return `<section class="pgrid">${list.map((p) => projectCard(p, now)).join('')}</section>`;
+  return `<section class="card"><div class="table-wrap"><table class="table">${TABLE_HEAD}${list.map((p) => projectRow(p, now)).join('')}</table></div></section>`;
+}
+
 export default {
   title: 'Projecten',
   render() {
-    const now = new Date();
-    const list = filtered();
     const counts = Object.fromEntries(STATUS_FILTERS.map(([k]) => [k, 0]));
     for (const p of state.db.projects) {
       counts.alle++;
@@ -86,19 +107,20 @@ export default {
       counts[p.status] = (counts[p.status] || 0) + 1;
       if (['actief', 'gepland', 'onhold'].includes(p.status)) counts.open++;
     }
+    const board = view.layout === 'board';
+    const layoutBtn = (k, ic, title) => `<button class="${view.layout === k ? 'active' : ''}" data-action="projects:layout" data-layout="${k}" title="${title}" aria-label="${title}" aria-pressed="${view.layout === k}">${icon(ic)}</button>`;
     return `
       <section class="toolbar">
         <div class="search">${icon('search')}<input type="search" placeholder="Zoek op naam, code of opdrachtgever…" value="${esc(view.q)}" data-on-input="projects:search" aria-label="Zoeken"></div>
-        <div class="seg" role="tablist">${STATUS_FILTERS.map(([k, l]) => `<button class="${view.status === k ? 'active' : ''}" data-action="projects:status" data-status="${k}">${l}<span class="count">${counts[k] || 0}</span></button>`).join('')}</div>
-        <div class="row gap-s">
-          <div class="seg small"><button class="${view.layout === 'cards' ? 'active' : ''}" data-action="projects:layout" data-layout="cards" title="Kaarten">${icon('dashboard')}</button><button class="${view.layout === 'list' ? 'active' : ''}" data-action="projects:layout" data-layout="list" title="Lijst">${icon('table')}</button></div>
-          <button class="btn btn-primary" data-action="project:new">${icon('plus')}Nieuw project</button>
+        ${board ? '' : `<div class="seg" role="tablist">${STATUS_FILTERS.map(([k, l]) => `<button class="${view.status === k ? 'active' : ''}" data-action="projects:status" data-status="${k}">${l}<span class="count">${counts[k] || 0}</span></button>`).join('')}</div>`}
+        <div class="seg small" role="group" aria-label="Wiens projecten"><button class="${view.mine ? '' : 'active'}" data-action="projects:mine" data-mine="0" aria-pressed="${!view.mine}">Iedereen</button><button class="${view.mine ? 'active' : ''}" data-action="projects:mine" data-mine="1" aria-pressed="${view.mine}">Mijn projecten</button></div>
+        <div class="row gap-s toolbar-end">
+          ${board ? `<button class="btn btn-ghost" data-action="projects:print" title="Statusoverzicht per kolom afdrukken of als pdf bewaren" aria-label="Afdrukken">${icon('printer')}<span class="btn-label">Afdrukken</span></button>` : ''}
+          <div class="seg small" role="group" aria-label="Weergave">${layoutBtn('cards', 'dashboard', 'Kaarten')}${layoutBtn('list', 'table', 'Lijst')}${layoutBtn('board', 'kanban', 'Kanbanbord')}</div>
+          <button class="btn btn-primary" data-action="project:new" aria-label="Nieuw project">${icon('plus')}<span class="btn-label">Nieuw project</span></button>
         </div>
       </section>
-      ${!state.db.projects.length ? emptyState('Nog geen projecten', 'Maak je eerste project aan met een urenbudget, deadline en fasering. Daarna kan het team er direct uren op schrijven.', `<button class="btn btn-primary" data-action="project:new">${icon('plus')}Nieuw project</button>`)
-        : !list.length ? emptyState('Geen projecten gevonden', 'Pas je zoekterm of filter aan.')
-          : view.layout === 'cards' ? `<section class="pgrid">${list.map((p) => projectCard(p, now)).join('')}</section>`
-            : `<section class="card"><div class="table-wrap"><table class="table"><tr><th>Project</th><th>Fase</th><th>Status</th><th class="w-progress">Budget vs. tijd</th><th class="num">Uren</th><th>Start</th><th>Deadline</th><th>Leider</th></tr>${list.map((p) => projectRow(p, now)).join('')}</table></div></section>`}`;
+      <div id="projects-content">${contentHtml()}</div>`;
   },
   mount(root) {
     const s = root.querySelector('.search input');
@@ -107,8 +129,15 @@ export default {
   actions: {
     'projects:search': (el) => { view.q = el.value; rerenderKeepFocus(); },
     'projects:status': (el) => { view.status = el.dataset.status; rerender(); },
-    'projects:layout': (el) => { view.layout = el.dataset.layout; rerender(); },
+    'projects:layout': (el) => {
+      view.layout = el.dataset.layout;
+      try { localStorage.setItem(LAYOUT_KEY, view.layout); } catch { /* */ }
+      rerender();
+    },
+    'projects:mine': (el) => { view.mine = el.dataset.mine === '1'; rerender(); },
+    'projects:print': () => printBoard(filtered(), { subtitle: [view.mine ? 'Alleen mijn projecten' : '', view.q ? `Zoekterm “${esc(view.q)}”` : ''].filter(Boolean).join(' · ') }),
     'project:new': () => openProjectModal(),
+    ...boardActions,
   },
 };
 
@@ -116,16 +145,9 @@ let searchT;
 function rerenderKeepFocus() {
   clearTimeout(searchT);
   searchT = setTimeout(() => {
-    const main = document.getElementById('main');
-    const grid = filtered();
-    const now = new Date();
-    const target = main.querySelector('.pgrid, .card .table-wrap, .empty');
-    if (!target) return rerender();
-    const html = !grid.length ? '<div class="empty"><h3>Geen projecten gevonden</h3><p>Pas je zoekterm of filter aan.</p></div>'
-      : view.layout === 'cards' ? `<section class="pgrid">${grid.map((p) => projectCard(p, now)).join('')}</section>`
-        : `<section class="card"><div class="table-wrap"><table class="table"><tr><th>Project</th><th>Fase</th><th>Status</th><th class="w-progress">Budget vs. tijd</th><th class="num">Uren</th><th>Start</th><th>Deadline</th><th>Leider</th></tr>${grid.map((p) => projectRow(p, now)).join('')}</table></div></section>`;
-    const container = target.closest('section.pgrid, section.card, .empty');
-    container.outerHTML = html;
+    const box = document.getElementById('projects-content');
+    if (!box) return rerender();
+    box.innerHTML = contentHtml();
   }, 120);
 }
 
@@ -151,11 +173,11 @@ function milestoneRow(m = {}) {
   </div>`;
 }
 
-export function openProjectModal(project = null) {
+export function openProjectModal(project = null, { status = 'actief' } = {}) {
   if (!guardWrite()) return;
   const editing = !!project;
   const p = project || {
-    name: '', code: nextProjectCode(), client: '', description: '', status: 'actief', color: nextProjectColor(),
+    name: '', code: nextProjectCode(), client: '', description: '', status: PROJECT_STATUS[status] ? status : 'actief', color: nextProjectColor(),
     owner: me(), members: [me()], startDate: dateKey(new Date()), endDate: dateKey(addDays(new Date(), 56)), budgetHours: '', phases: [], milestones: [],
   };
   const people = [...state.db.people.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl'));

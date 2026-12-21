@@ -12,7 +12,8 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 | **Timer** | Start/stop per project, met fase, soort werk en een korte beschrijving. De timer loopt door als je de pagina sluit en is zichtbaar voor collega's. Vergeten te starten? Pas de start- en eindtijd aan bij het stoppen, of voeg uren handmatig toe. |
 | **Taken** | Schiet je iets te binnen? Klik bovenin op **Taak** of druk ergens in de app op **T**, of typ het direct in *Mijn taken* op je dashboard. In één regel herkent de app de datum (`vandaag`, `morgen`, `vrijdag`, `volgende week`, `20-12`), het project (`#huurdersportaal` of `#001`), voor wie (`@gebruikersnaam`) en prioriteit (`!`). Op het dashboard zie je wat te laat is, wat vandaag moet en wat er deze week aankomt. Taken kun je toewijzen aan collega's (zij krijgen een melding), per project bekijken, afvinken met *Ongedaan maken*, en vanuit een taak direct de timer starten. Export als CSV. |
 | **Mijn uren** | Weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
-| **Projecten** | Projectkaarten met budget, deadline, prognose en team. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. |
+| **Projecten** | Drie weergaven: kaarten, lijst en **kanbanbord**. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. Filter op *Mijn projecten*. |
+| **Kanbanbord** | Kolommen *Idee → Gepland → Actief → On hold → Afgerond*. Sleep een kaart naar een andere kolom of plek (op een telefoon via het ⠿-greepje), of gebruik **⋮** op de kaart (*Verplaatsen naar*, *Omhoog*, *Omlaag*), ook met het toetsenbord. Elke kaart toont uren t.o.v. budget, deadline (rood als die verstreken is), open taken, notities, ongelezen chat en het team. Een statuswijziging komt in de activiteit, met *Ongedaan maken*. Kolommen in- en uitklappen, per kolom een project of idee toevoegen, en het bord afdrukken als statusoverzicht. De app onthoudt welke weergave je gebruikt. |
 | **Notities** | Gedeelde notities per project: besluiten, afspraken, contactpersonen, actielijsten. Met eenvoudige opmaak (`# kop`, `- lijst`, `- [ ] taak` om af te vinken, `**vet**`, links, `@gebruikersnaam`). Vastpinnen, zoeken en afdrukken; vastgepinde notities komen ook in het projectrapport. Bewerken twee mensen tegelijk dezelfde notitie, dan waarschuwt de app en kun je samenvoegen. |
 | **Chat** | Een chat per project. Berichten verschijnen binnen ±5 seconden bij collega's die de chat open hebben, `@gebruikersnaam` markeert een bericht voor die persoon. Ongelezen-tellers op het project en in het menu, en een melding als er een nieuw bericht binnenkomt terwijl je ergens anders in de app bent. Eigen berichten bewerken/verwijderen; gesprek exporteren als tekstbestand. |
 | **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
@@ -124,7 +125,7 @@ De app waarschuwt als de data in een openbare repository staat.
 
 ```
 branch planner-data
-├── data/projects.json            projecten, fasen, mijlpalen, budgetten
+├── data/projects.json            projecten, fasen, mijlpalen, budgetten, volgorde op het bord
 ├── data/settings.json            teamnaam, soorten werk, uren per week
 ├── data/team.json                teamleden en weergavenamen
 ├── data/live.json                lopende timers (wie werkt nu waaraan)
@@ -200,7 +201,7 @@ assets/js/stats.js      voortgang, prognoses en aggregaties
 assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
-assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat)
+assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord)
 assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
 tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```

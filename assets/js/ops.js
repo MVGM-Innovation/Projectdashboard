@@ -1,7 +1,9 @@
 // Alle wijzigingen op de data. Elke functie geeft { message, mutate } terug;
 // store.save() maakt daar precies één commit van (met automatische conflict-afhandeling).
 
-import { state, DATA_FILES, personName } from './store.js';
+import {
+  state, DATA_FILES, personName, PROJECT_STATUS, boardCompare, placeProject,
+} from './store.js';
 import { uid, monthKey, fmtDuration, clone } from './util.js';
 
 function tx(files, user, now) {
@@ -88,10 +90,38 @@ export function updateProject(id, patch) {
     if (!changed.length) return;
     const before = { status: p.status };
     Object.assign(p, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+    if (changed.includes('status')) delete p.boardOrder; // nieuwe kolom op het bord: achteraan aansluiten
     t.put(DATA_FILES.projects, f);
     if (changed.includes('status')) t.event({ type: 'project.status', projectId: id, name: p.name, from: before.status, to: p.status });
     const rest = changed.filter((k) => k !== 'status');
     if (rest.length) t.event({ type: 'project.update', projectId: id, name: p.name, fields: rest.map((k) => FIELD_LABELS[k] || k) });
+  });
+}
+
+/**
+ * Kanbanbord: project naar een (andere) kolom en/of plek verplaatsen.
+ * De plek is relatief aan de buren die de gebruiker zag (beforeId/afterId), zodat het
+ * ook klopt als een collega intussen iets heeft verschoven of als er een zoekfilter actief is.
+ */
+export function moveProject(id, status, pos = {}) {
+  const cur = state.db.projectById.get(id);
+  const label = PROJECT_STATUS[status]?.label || status;
+  const message = cur && cur.status !== status ? `🗂️ ${short(pname(id))} → ${label}` : `↕️ Volgorde op het bord: ${short(pname(id))}`;
+  return op(message, (t, now, user) => {
+    if (!PROJECT_STATUS[status]) throw new Error('Onbekende status.');
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    const from = p.status;
+    const column = f.projects.filter((x) => !x.archived && x.status === status && x.id !== id).sort(boardCompare);
+    placeProject(column, p, pos);
+    column.forEach((x, i) => { x.boardOrder = (i + 1) * 10; });
+    if (from !== status) {
+      p.status = status;
+      p.updatedAt = now.toISOString();
+      p.updatedBy = user.login;
+      t.event({ type: 'project.status', projectId: id, name: p.name, from, to: status });
+    }
+    t.put(DATA_FILES.projects, f);
   });
 }
 

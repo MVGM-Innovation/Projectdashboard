@@ -92,6 +92,14 @@ export function generateDemo(now, me) {
       milestones: [],
       target: 61, window: [-90, -36],
     },
+    {
+      code: 'P-2027-001', name: 'AI-hulp bij huurdersvragen', client: 'Klantcontact', color: '#c99a2e', status: 'idee',
+      description: 'Verkennen of een AI-assistent veelgestelde huurdersvragen kan voorbereiden voor het klantcontactcentrum.',
+      startDate: null, endDate: null, budgetHours: 60, owner: L.noor, members: [L.noor, L.me],
+      phases: [],
+      milestones: [],
+      target: 0, window: null,
+    },
   ];
 
   const projects = [];

@@ -4,7 +4,7 @@ import {
   state, CONFIG, subscribe, setRenderer, connect, loadSession, saveSession, startPolling, syncNow, disconnect, isDemo, personName, projectById,
 } from './store.js';
 import { esc, fmtElapsed, timeAgo } from './util.js';
-import { icon, avatar, toast, initTooltip, anyModalOpen } from './ui.js';
+import { icon, avatar, toast, initTooltip, anyModalOpen, uiLock } from './ui.js';
 import { mountCharts, tableToggleHandler } from './charts.js';
 import { myTimer, elapsedMs, startTimerFlow, stopTimerFlow, openEntryModal } from './timer.js';
 
@@ -262,6 +262,7 @@ function updateChrome() {
 
 /** Niet her-renderen terwijl iemand aan het typen is: wacht tot het veld de focus verliest. */
 function safeRender() {
+  if (uiLock.dragging) { pendingRender = true; updateChrome(); return; } // niet verversen midden in het slepen
   const a = document.activeElement;
   const main = document.getElementById('main');
   if (main && a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {

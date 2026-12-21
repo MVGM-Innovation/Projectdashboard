@@ -157,6 +157,28 @@ export function sortedProjects({ includeArchived = false } = {}) {
     .sort((a, b) => (PROJECT_STATUS[a.status]?.order ?? 9) - (PROJECT_STATUS[b.status]?.order ?? 9) || a.name.localeCompare(b.name, 'nl'));
 }
 
+/* ---------- Kanbanbord: kolommen en volgorde ---------- */
+export const BOARD_COLUMNS = ['idee', 'gepland', 'actief', 'onhold', 'afgerond'];
+
+/** Volgorde binnen een kolom: handmatige plek (boardOrder) eerst, daarna deadline en naam. */
+export function boardCompare(a, b) {
+  const ao = Number.isFinite(a.boardOrder) ? a.boardOrder : Infinity;
+  const bo = Number.isFinite(b.boardOrder) ? b.boardOrder : Infinity;
+  if (ao !== bo) return ao < bo ? -1 : 1;
+  return (a.endDate || '9999').localeCompare(b.endDate || '9999') || String(a.name).localeCompare(String(b.name), 'nl');
+}
+
+/** Zet `item` in `list` vóór beforeId, anders ná afterId, anders achteraan. Muteert `list`. */
+export function placeProject(list, item, { beforeId = null, afterId = null } = {}) {
+  const i = list.findIndex((x) => x.id === item.id);
+  if (i >= 0) list.splice(i, 1);
+  let at = beforeId ? list.findIndex((x) => x.id === beforeId) : -1;
+  if (at < 0 && afterId) { at = list.findIndex((x) => x.id === afterId); if (at >= 0) at += 1; }
+  if (at < 0) at = list.length;
+  list.splice(at, 0, item);
+  return list;
+}
+
 export function nextProjectColor() {
   const used = new Map();
   for (const p of state.db.projects.filter((x) => !x.archived && x.status !== 'afgerond')) used.set(p.color, (used.get(p.color) || 0) + 1);

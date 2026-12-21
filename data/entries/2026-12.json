@@ -178,6 +178,19 @@
    "minutes": 90,
    "user": "qpmvgm",
    "createdAt": "2026-12-21T09:53:52.929Z"
+  },
+  {
+   "id": "e_mxx4jrmly3vonl",
+   "source": "handmatig",
+   "projectId": "p_mxokced5td94vi",
+   "phaseId": null,
+   "workType": "Overleg",
+   "description": "Overleg over de data die ingeladen moet gaan worden. Ook gevraagd om een Functioneel document van het programma.",
+   "start": "2026-12-18T08:00:00.000Z",
+   "end": "2026-12-18T09:00:00.000Z",
+   "minutes": 60,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-21T10:20:52.200Z"
   }
  ]
 }

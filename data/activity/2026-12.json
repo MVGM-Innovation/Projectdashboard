@@ -692,6 +692,17 @@
    "minutes": 90,
    "description": "Onderzoeken hoe dit werkt met Azure. Moeten een resourcegroep hebben van VVE waar we dit ook onder kunnen gaan hangen. Verder werkt het hetzelfde als Github Pages. We moeten Azure koppelen aan een Git repository vanuit daar kunnen we deze app laten werken.",
    "source": "timer"
+  },
+  {
+   "id": "ev_mxx4jrzdw525hv",
+   "ts": "2026-12-21T10:20:52.200Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxokced5td94vi",
+   "entryId": "e_mxx4jrmly3vonl",
+   "minutes": 60,
+   "description": "Overleg over de data die ingeladen moet gaan worden. Ook gevraagd om een Functioneel document van het programma.",
+   "source": "handmatig"
   }
  ]
 }

@@ -711,6 +711,16 @@
    "type": "meeting.start",
    "meetingId": "m_mxxeahp66z7fpb",
    "title": "Innovatieteamoverleg week 52"
+  },
+  {
+   "id": "ev_mxxebq3d6mr2ye",
+   "ts": "2026-12-21T14:54:32.665Z",
+   "user": "qpmvgm",
+   "type": "meeting.finish",
+   "meetingId": "m_mxxeahp66z7fpb",
+   "title": "Innovatieteamoverleg week 52",
+   "decisions": 0,
+   "actions": 0
   }
  ]
 }

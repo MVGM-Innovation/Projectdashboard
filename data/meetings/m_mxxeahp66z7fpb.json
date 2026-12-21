@@ -198,12 +198,12 @@
     "sinceMinutes": 634
    }
   },
-  "status": "open",
+  "status": "done",
   "createdBy": "qpmvgm",
   "createdAt": "2026-12-21T14:53:35.595Z",
   "startedAt": "2026-12-21T14:53:35.595Z",
-  "endedAt": null,
-  "endedBy": null,
+  "endedAt": "2026-12-21T14:54:32.665Z",
+  "endedBy": "qpmvgm",
   "items": {},
   "decisions": []
  }

@@ -1,6 +1,6 @@
 // Genereert realistische (fictieve) voorbeelddata voor de demomodus.
 
-import { uid, addDays, dateKey, startOfDay, monthKey, fmtDuration } from './util.js';
+import { uid, addDays, dateKey, startOfDay, monthKey, fmtDuration, isoWeek } from './util.js';
 
 function rng(seed) {
   return () => {
@@ -262,9 +262,73 @@ _Let op:_ meterdata van 4 objecten ontbreekt nog over Q3.` },
 
   for (const [pid, list] of Object.entries(notes)) for (const n of list) events.push({ id: uid('ev_'), ts: n.createdAt, user: n.createdBy, type: 'note.create', projectId: pid, noteId: n.id, title: n.title });
 
+  // Overleg van vorige week (afgerond) + agendapunten voor het volgende overleg
+  const back = ((today.getDay() - 1 + 7) % 7) || 7; // laatste maandag vóór vandaag
+  const mid = 'm_demo1';
+  const mDate = addDays(today, -back);
+  const mStart = at(-back, 10, 2);
+  const mSince = at(-back - 7, 10, 0);
+  const p4 = pById('P-2026-004');
+  const p6 = pById('P-2026-006');
+  const budgetMin = (p) => ((p.phases || []).length ? p.phases.reduce((a, ph) => a + (+ph.budgetHours || 0), 0) : +p.budgetHours || 0) * 60;
+  const snapshot = {};
+  for (const p of projects) {
+    if (p.archived) continue;
+    const before = entries.filter((e) => e.projectId === p.id && e.start < mStart);
+    const spent = before.reduce((a, e) => a + e.minutes, 0);
+    const since = before.filter((e) => e.start >= mSince).reduce((a, e) => a + e.minutes, 0);
+    const budget = budgetMin(p);
+    const health = p.status === 'onhold' ? 'paused' : p.status === 'gepland' ? 'planned' : p.status === 'afgerond' ? 'done' : p.status === 'idee' ? 'none' : 'ok';
+    snapshot[p.id] = { name: p.name, status: p.status, health, spent, budget, budgetPct: budget ? spent / budget : null, timePct: null, end: p.endDate || null, forecastEnd: null, openTasks: 0, sinceMinutes: since };
+  }
+  // actiepunten uit dat overleg (deels bestaande taken)
+  const linkTask = (title, ref) => { const t = tasks.find((x) => x.title === title); if (t) Object.assign(t, { meetingId: mid, meetingRef: ref }); };
+  linkTask('Pilotcomplexen bevestigen met regiomanagers', `p:${p1.id}`);
+  linkTask('ERP-koppeling op test zetten', `p:${p1.id}`);
+  linkTask('Meterdata Q3 aanvullen', `p:${p2.id}`);
+  tasks.push(
+    { ...task('Demo ESG-dashboard plannen met directie', { project: p2, assignee: L.noor, by: me.login, due: -3, done: -4, created: -back }), meetingId: mid, meetingRef: `p:${p2.id}` },
+    { ...task('Huisstijlbesluit navragen bij Communicatie', { project: p6, assignee: L.daan, by: me.login, due: 3, created: -back }), meetingId: mid, meetingRef: `p:${p6.id}` },
+  );
+  const handledAgenda = { id: 'a_demo0', title: 'Datastandaard vastgoedregister vastleggen', detail: '', projectId: null, createdBy: L.noor, createdAt: at(-back - 3, 14, 20), meetingId: mid, handledAt: at(-back, 10, 56) };
+  const agenda = [
+    handledAgenda,
+    { id: uid('a_'), title: 'Licenties Power BI verlengen of overstappen?', detail: 'Onze licenties lopen eind januari af. Microsoft Fabric is mogelijk goedkoper voor wat wij doen. Graag een besluit, dan kan ik de aanvraag doen.', projectId: p2.id, createdBy: L.lisa, createdAt: at(-3, 11, 5), meetingId: null, handledAt: null },
+    { id: uid('a_'), title: 'Vertraging betaalprovider: plan B?', detail: 'De sandbox is nog steeds niet beschikbaar. Als dat na deze week zo blijft, schuift de livegang van de pilot op.', projectId: p1.id, createdBy: L.tom, createdAt: at(-1, 16, 40), meetingId: null, handledAt: null },
+    { id: uid('a_'), title: 'Bezetting tussen kerst en oud en nieuw', detail: '', projectId: null, createdBy: L.daan, createdAt: at(-2, 9, 15), meetingId: null, handledAt: null },
+  ];
+  const dec = (text, ref, projectId, mins) => ({ id: uid('d_'), text, ref, projectId, by: me.login, at: at(-back, 10, mins) });
+  const meeting = {
+    id: mid, title: `Innovatieteamoverleg week ${isoWeek(mDate)}`, date: dateKey(mDate), status: 'done',
+    chair: L.lisa, scribe: me.login, attendees: [me.login, L.lisa, L.tom, L.noor, L.daan], absent: [], guests: '',
+    sections: [['terugblik', 5], ['cijfers', 5], ['projecten', 30], ['vooruit', 5], ['agendapunten', 10], ['afsluiting', 5]].map(([key, minutes]) => ({ key, minutes })),
+    projectIds: [p1.id, p2.id, p3.id, p6.id], prevMeetingId: null, since: mSince, snapshot,
+    createdBy: L.lisa, createdAt: mStart, startedAt: mStart, endedAt: at(-back, 10, 56), endedBy: me.login,
+    items: {
+      [`p:${p1.id}`]: { notes: 'Livegang van de pilot staat voor eind januari. De ERP-koppeling is bijna klaar; de betaalprovider is het grootste risico.\n- Tom zet de ERP-koppeling deze week op test\n- Lisa stemt de pilotcomplexen af met de regiomanagers', discussed: true, updatedBy: me.login, updatedAt: at(-back, 10, 18) },
+      [`p:${p2.id}`]: { notes: 'Eerste versie van het dashboard laten zien aan de asset managers: enthousiast. Voor twee complexen ontbreekt de meterdata van Q3 nog.', discussed: true, updatedBy: me.login, updatedAt: at(-back, 10, 27) },
+      [`p:${p3.id}`]: { notes: 'Verdeelsleutels voor de eerste vijf complexen werken. Tempo ligt iets lager dan gepland door de feestdagen.', discussed: true, updatedBy: me.login, updatedAt: at(-back, 10, 34) },
+      [`p:${p6.id}`]: { notes: 'Wacht op de nieuwe huisstijl van Communicatie.', discussed: true, updatedBy: me.login, updatedAt: at(-back, 10, 38) },
+      [`a:${handledAgenda.id}`]: { notes: 'Noor heeft een voorstel gemaakt op basis van het afgeronde datakwaliteitsproject. Akkoord van het team.', discussed: true, updatedBy: me.login, updatedAt: at(-back, 10, 48) },
+    },
+    decisions: [
+      dec('De pilot van het huurdersportaal start met drie complexen: Utrecht, Amersfoort en Zwolle.', `p:${p1.id}`, p1.id, 16),
+      dec('Het ESG-dashboard komt eerst intern beschikbaar; externe rapportage pas in Q2.', `p:${p2.id}`, p2.id, 26),
+      dec('Intranet blijft on hold tot de nieuwe huisstijl is vastgesteld.', `p:${p6.id}`, p6.id, 38),
+      dec('De datastandaard van Noor wordt de standaard voor nieuwe koppelingen.', `a:${handledAgenda.id}`, null, 49),
+    ],
+  };
+  events.push({ id: uid('ev_'), ts: mStart, user: L.lisa, type: 'meeting.start', meetingId: mid, title: meeting.title });
+  for (const x of meeting.decisions) events.push({ id: uid('ev_'), ts: x.at, user: x.by, type: 'meeting.decision', meetingId: mid, projectId: x.projectId, decisionId: x.id, title: meeting.title, text: x.text });
+  events.push({ id: uid('ev_'), ts: meeting.endedAt, user: me.login, type: 'meeting.finish', meetingId: mid, title: meeting.title, decisions: meeting.decisions.length, actions: 5 });
+  for (const a of agenda.slice(1)) events.push({ id: uid('ev_'), ts: a.createdAt, user: a.createdBy, type: 'meeting.agenda', projectId: a.projectId, agendaId: a.id, title: a.title });
+  void p4;
+
   const files = {
     'data/projects.json': { schema: 1, projects },
-    'data/settings.json': { schema: 1, teamName: 'Team Digitale Innovatie', workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'], weekHours: 32 },
+    'data/settings.json': { schema: 1, teamName: 'Team Digitale Innovatie', workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'], weekHours: 32, meeting: { weekday: 1, time: '10:00', title: 'Innovatieteamoverleg week {week}' } },
+    'data/agenda.json': { schema: 1, items: agenda },
+    [`data/meetings/${mid}.json`]: { schema: 1, meeting },
     'data/tasks.json': { schema: 1, tasks },
     'data/team.json': { schema: 1, members: Object.fromEntries(people.map((x) => [x.login, { name: x.name, since: addDays(today, -140).toISOString() }])) },
     'data/live.json': {

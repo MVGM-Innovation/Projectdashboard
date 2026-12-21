@@ -2,7 +2,7 @@
 // store.save() maakt daar precies één commit van (met automatische conflict-afhandeling).
 
 import {
-  state, DATA_FILES, personName, PROJECT_STATUS, boardCompare, placeProject,
+  state, DATA_FILES, personName, PROJECT_STATUS, boardCompare, placeProject, meetingPath,
 } from './store.js';
 import { uid, monthKey, fmtDuration, clone } from './util.js';
 
@@ -370,6 +370,7 @@ export function createTask(data) {
       id, title: data.title, notes: data.notes || '', projectId: data.projectId || null, assignee: data.assignee || user.login,
       due: data.due || null, priority: data.priority || 'normaal', done: false, doneAt: null, doneBy: null,
       createdBy: user.login, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+      ...(data.meetingId ? { meetingId: data.meetingId, meetingRef: data.meetingRef || null } : {}),
     };
     f.tasks.push(task);
     t.put(DATA_FILES.tasks, f);
@@ -434,3 +435,192 @@ export function renameMember(login, name) {
 }
 
 export { personName };
+
+/* ---------- Overleg (één bestand per overleg) en agendapunten ---------- */
+const meetingTitle = (id) => state.db.meetingById.get(id)?.title || 'overleg';
+function meetingFile(t, id) {
+  const f = t.get(meetingPath(id), null);
+  if (!f?.meeting || f.meeting.deleted) throw new Error('Dit overleg bestaat niet meer (mogelijk net verwijderd door een collega).');
+  return f;
+}
+function otherOpenMeeting(t, exceptId) {
+  for (const [path, f] of Object.entries(t.allFiles)) {
+    if (!path.startsWith('data/meetings/')) continue;
+    const m = f?.meeting;
+    if (m && !m.deleted && m.status === 'open' && m.id !== exceptId) return m;
+  }
+  return null;
+}
+export class MeetingOpenError extends Error {
+  constructor(m) { super(`Er loopt al een overleg: “${m.title}”, gestart door ${personName(m.createdBy)}.`); this.meeting = m; }
+}
+
+/** Overleg starten. data: { title, date, time, chair, scribe, attendees, absent, guests, sections, projectIds, prevMeetingId, since, snapshot } */
+export function createMeeting(data, { defaults = null } = {}) {
+  const id = uid('m_');
+  const o = op(`🗣️ Overleg gestart: ${short(data.title, 60)}`, (t, now, user) => {
+    const other = otherOpenMeeting(t, null);
+    if (other) throw new MeetingOpenError(other);
+    const meeting = {
+      id, ...data, status: 'open', createdBy: user.login, createdAt: now.toISOString(), startedAt: now.toISOString(),
+      endedAt: null, endedBy: null, items: {}, decisions: [],
+    };
+    t.put(meetingPath(id), { schema: 1, meeting });
+    if (defaults) {
+      const sf = t.get(DATA_FILES.settings, { schema: 1 });
+      sf.meeting = { ...(sf.meeting || {}), ...defaults };
+      t.put(DATA_FILES.settings, sf);
+    }
+    t.event({ type: 'meeting.start', meetingId: id, title: data.title });
+  });
+  return { ...o, id };
+}
+
+export function updateMeeting(id, patch) {
+  return op(`🗣️ Overleg aangepast: ${short(meetingTitle(id), 60)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    Object.assign(f.meeting, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+    t.put(meetingPath(id), f);
+  });
+}
+
+/**
+ * Aantekeningen bij een onderdeel (key = 'p:<project>', 'a:<agendapunt>' of 's:<onderdeel>').
+ * Heeft iemand anders hetzelfde stuk intussen ook aangepast, dan gaat er niets verloren:
+ * beide aanvullingen blijven staan. result.merged = login van die collega.
+ */
+export function setMeetingNotes(id, key, text, { base = null, baseText = '' } = {}) {
+  const result = { merged: null };
+  const o = op(`🗒️ Aantekeningen overleg: ${short(meetingTitle(id), 50)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    const m = f.meeting;
+    m.items = m.items || {};
+    const it = m.items[key] || (m.items[key] = {});
+    let out = text;
+    result.merged = null;
+    const theirs = it.notes || '';
+    if (it.updatedAt && it.updatedAt !== base && it.updatedBy !== user.login && theirs.trim() && theirs !== text && !text.includes(theirs)) {
+      if (baseText && theirs.startsWith(baseText) && text.startsWith(baseText)) out = theirs + text.slice(baseText.length);
+      else out = `${theirs}\n\n${text}`;
+      result.merged = it.updatedBy;
+    }
+    it.notes = out;
+    it.updatedAt = now.toISOString();
+    it.updatedBy = user.login;
+    t.put(meetingPath(id), f);
+  });
+  return Object.assign(o, { result });
+}
+
+export function setDiscussed(id, key, discussed) {
+  return op(`${discussed ? '✔️' : '↩️'} Overleg: ${short(meetingTitle(id), 50)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    f.meeting.items = f.meeting.items || {};
+    const it = f.meeting.items[key] || (f.meeting.items[key] = {});
+    it.discussed = !!discussed;
+    it.discussedAt = discussed ? now.toISOString() : null;
+    it.discussedBy = discussed ? user.login : null;
+    t.put(meetingPath(id), f);
+  });
+}
+
+export function addDecision(id, { text, ref = null, projectId = null }) {
+  const did = uid('d_');
+  const o = op(`⚖️ Besluit: ${short(text, 70)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    f.meeting.decisions = f.meeting.decisions || [];
+    f.meeting.decisions.push({ id: did, text, ref, projectId, by: user.login, at: now.toISOString() });
+    t.put(meetingPath(id), f);
+    t.event({ type: 'meeting.decision', meetingId: id, projectId, decisionId: did, title: f.meeting.title, text });
+  });
+  return { ...o, id: did };
+}
+
+export function removeDecision(id, decisionId) {
+  return op('⚖️ Besluit verwijderd', (t) => {
+    const f = meetingFile(t, id);
+    f.meeting.decisions = (f.meeting.decisions || []).filter((d) => d.id !== decisionId);
+    t.put(meetingPath(id), f);
+  });
+}
+
+export function finishMeeting(id) {
+  return op(`✅ Overleg afgerond: ${short(meetingTitle(id), 60)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    const m = f.meeting;
+    m.status = 'done';
+    m.endedAt = now.toISOString();
+    m.endedBy = user.login;
+    // stand van de actiepunten van vorige keer vastleggen, zodat de notulen later niet veranderen
+    const allTasks = t.get(DATA_FILES.tasks, { schema: 1, tasks: [] }).tasks;
+    if (m.prevMeetingId) m.review = allTasks.filter((x) => x.meetingId === m.prevMeetingId).map((x) => ({ id: x.id, title: x.title, assignee: x.assignee, due: x.due || null, done: !!x.done }));
+    const ag = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+    let changed = false;
+    for (const a of ag.items) {
+      if (a.meetingId) continue;
+      const key = `a:${a.id}`;
+      const it = m.items?.[key];
+      if (it?.discussed || (it?.notes || '').trim() || (m.decisions || []).some((d) => d.ref === key)) {
+        a.meetingId = id;
+        a.handledAt = now.toISOString();
+        changed = true;
+      }
+    }
+    if (changed) t.put(DATA_FILES.agenda, ag);
+    t.put(meetingPath(id), f);
+    const tasks = allTasks.filter((x) => x.meetingId === id).length;
+    t.event({ type: 'meeting.finish', meetingId: id, title: m.title, decisions: (m.decisions || []).length, actions: tasks });
+  });
+}
+
+export function reopenMeeting(id) {
+  return op(`↩️ Overleg heropend: ${short(meetingTitle(id), 60)}`, (t, now, user) => {
+    const other = otherOpenMeeting(t, id);
+    if (other) throw new MeetingOpenError(other);
+    const f = meetingFile(t, id);
+    Object.assign(f.meeting, { status: 'open', endedAt: null, endedBy: null, updatedAt: now.toISOString(), updatedBy: user.login });
+    const ag = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+    let changed = false;
+    for (const a of ag.items) if (a.meetingId === id) { a.meetingId = null; a.handledAt = null; changed = true; }
+    if (changed) t.put(DATA_FILES.agenda, ag);
+    t.put(meetingPath(id), f);
+  });
+}
+
+/** Alleen voor een overleg dat per ongeluk is gestart: verbergt het (de actiepunten blijven gewone taken). */
+export function deleteMeeting(id) {
+  return op(`🗑️ Overleg verwijderd: ${short(meetingTitle(id), 60)}`, (t, now, user) => {
+    const f = meetingFile(t, id);
+    Object.assign(f.meeting, { deleted: true, deletedAt: now.toISOString(), deletedBy: user.login });
+    t.put(meetingPath(id), f);
+  });
+}
+
+export function addAgendaItem({ title, detail = '', projectId = null }) {
+  const aid = uid('a_');
+  const o = op(`📌 Agendapunt: ${short(title, 70)}`, (t, now, user) => {
+    const f = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+    f.items.push({ id: aid, title, detail, projectId, createdBy: user.login, createdAt: now.toISOString(), meetingId: null, handledAt: null });
+    t.put(DATA_FILES.agenda, f);
+    t.event({ type: 'meeting.agenda', projectId, agendaId: aid, title });
+  });
+  return { ...o, id: aid };
+}
+
+export function updateAgendaItem(id, patch) {
+  return op(`📌 Agendapunt bijgewerkt: ${short(patch.title || '', 70)}`, (t, now, user) => {
+    const f = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+    const a = f.items.find((x) => x.id === id);
+    if (!a) throw new Error('Dit agendapunt bestaat niet meer.');
+    Object.assign(a, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+    t.put(DATA_FILES.agenda, f);
+  });
+}
+
+export function deleteAgendaItem(id) {
+  return op('📌 Agendapunt verwijderd', (t) => {
+    const f = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+    f.items = f.items.filter((x) => x.id !== id);
+    t.put(DATA_FILES.agenda, f);
+  });
+}

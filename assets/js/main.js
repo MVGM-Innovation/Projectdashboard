@@ -17,6 +17,7 @@ import activity from './views/activity.js';
 import reports from './views/reports.js';
 import settings from './views/settings.js';
 import tasks, { taskActions, checkNewTasks, myUrgentCount, openTaskModal } from './views/tasks.js';
+import meeting, { meetingLive } from './views/meeting.js';
 import { anyModalOpen as modalOpen } from './ui.js';
 import { renderLogin, renderInit, loginActions } from './views/login.js';
 import { openDiagnostics } from './views/diagnose.js';
@@ -38,6 +39,9 @@ const ROUTES = [
   { re: /^\/taken$/, view: tasks, nav: 'taken' },
   { re: /^\/projecten$/, view: projects, nav: 'projecten' },
   { re: /^\/project\/([^/]+)$/, view: project, nav: 'projecten' },
+  { re: /^\/overleg$/, view: meeting, nav: 'overleg' },
+  { re: /^\/overleg\/([^/]+)$/, view: meeting, nav: 'overleg' },
+  { re: /^\/overleg\/([^/]+)\/(.+)$/, view: meeting, nav: 'overleg' },
   { re: /^\/planning$/, view: planning, nav: 'planning' },
   { re: /^\/activiteit$/, view: activity, nav: 'activiteit' },
   { re: /^\/rapportages$/, view: reports, nav: 'rapportages' },
@@ -49,6 +53,7 @@ const NAV = [
   { key: 'uren', href: '#/uren', label: 'Mijn uren', icon: 'clock' },
   { key: 'taken', href: '#/taken', label: 'Taken', icon: 'tasks' },
   { key: 'projecten', href: '#/projecten', label: 'Projecten', icon: 'folder' },
+  { key: 'overleg', href: '#/overleg', label: 'Overleg', icon: 'meeting' },
   { key: 'planning', href: '#/planning', label: 'Planning', icon: 'gantt' },
   { key: 'activiteit', href: '#/activiteit', label: 'Activiteit', icon: 'activity' },
   { key: 'rapportages', href: '#/rapportages', label: 'Rapportages', icon: 'report' },
@@ -223,6 +228,9 @@ export function render() {
   try { html = route.view.render(...route.params); } catch (e) { console.error(e); html = `<div class="card pad"><h2>Er ging iets mis</h2><p>${esc(e.message)}</p></div>`; }
   main.innerHTML = html;
   const title = typeof route.view.title === 'function' ? route.view.title(...route.params) : route.view.title;
+  const inMeeting = !!route.view.inMeeting?.(...route.params);
+  document.body.classList.toggle('in-meeting', inMeeting);
+  if (!inMeeting) document.body.classList.remove('presenting');
   document.getElementById('page-title').innerHTML = `<h1>${esc(title)}</h1>`;
   document.title = `${title} · ${CONFIG.appName}`;
   updateChrome();
@@ -249,6 +257,13 @@ function updateChrome() {
     let b = projNav.querySelector('.nav-badge');
     if (n && !b) { b = document.createElement('span'); b.className = 'nav-badge'; projNav.appendChild(b); }
     if (b) { if (n) { b.textContent = n > 99 ? '99+' : String(n); b.title = `${n} ongelezen berichten`; } else b.remove(); }
+  }
+  const meetNav = document.querySelector('[data-nav="overleg"]');
+  if (meetNav) {
+    const live = state.ready && meetingLive();
+    let b = meetNav.querySelector('.nav-badge');
+    if (live && !b) { b = document.createElement('span'); b.className = 'nav-badge live'; b.textContent = 'live'; b.title = 'Er loopt nu een overleg'; meetNav.appendChild(b); }
+    if (!live && b) b.remove();
   }
   const banner = document.getElementById('banner');
   if (banner) {

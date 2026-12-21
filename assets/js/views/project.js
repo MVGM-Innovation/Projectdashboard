@@ -10,6 +10,7 @@ import {
 import { icon, avatar, healthBadge, statusBadge, toast, emptyState, projectDot } from '../ui.js';
 import { chart, hbars, progress } from '../charts.js';
 import { projectStats, phaseStats, burnup, totalsBy, filterEntries } from '../stats.js';
+import { projectMeetingCard } from './meeting.js';
 import { myTimer } from '../timer.js';
 import { exportEntriesCSV, printReport } from '../export.js';
 import { entriesTable, activityList, cardHead, kpi } from './components.js';
@@ -108,7 +109,8 @@ function overview(p, s) {
           </li>`;
         }).join('')}</ul>` : '<p class="muted small empty-line">Nog geen mijlpalen.</p>'}
       </div>
-    </section>`;
+    </section>
+    ${projectMeetingCard(p)}`;
 }
 
 function hoursTab(p, s) {

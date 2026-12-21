@@ -8,7 +8,7 @@ import { download, toCSV } from '../export.js';
 
 const view = { source: 'app', user: '', project: '', type: '', limit: 60, commits: null, loading: false, error: null };
 
-const TYPES = [['', 'Alle soorten'], ['entry', 'Urenregistraties'], ['project', 'Projectwijzigingen'], ['milestone', 'Mijlpalen'], ['note', 'Notities'], ['task', 'Taken'], ['settings', 'Instellingen']];
+const TYPES = [['', 'Alle soorten'], ['entry', 'Urenregistraties'], ['project', 'Projectwijzigingen'], ['milestone', 'Mijlpalen'], ['note', 'Notities'], ['task', 'Taken'], ['meeting', 'Overleg'], ['settings', 'Instellingen']];
 
 function filtered() {
   return state.db.events.filter((e) => (!view.user || e.user === view.user) && (!view.project || e.projectId === view.project) && (!view.type || e.type.startsWith(view.type)));

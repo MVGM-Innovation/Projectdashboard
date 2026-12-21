@@ -13,6 +13,7 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 | **Taken** | Schiet je iets te binnen? Klik bovenin op **Taak** of druk ergens in de app op **T**, of typ het direct in *Mijn taken* op je dashboard. In één regel herkent de app de datum (`vandaag`, `morgen`, `vrijdag`, `volgende week`, `20-12`), het project (`#huurdersportaal` of `#001`), voor wie (`@gebruikersnaam`) en prioriteit (`!`). Op het dashboard zie je wat te laat is, wat vandaag moet en wat er deze week aankomt. Taken kun je toewijzen aan collega's (zij krijgen een melding), per project bekijken, afvinken met *Ongedaan maken*, en vanuit een taak direct de timer starten. Export als CSV. |
 | **Mijn uren** | Weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
 | **Projecten** | Drie weergaven: kaarten, lijst en **kanbanbord**. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. Filter op *Mijn projecten*. |
+| **Overleg** | De centrale plek voor het wekelijkse teamoverleg, zie hieronder. |
 | **Kanbanbord** | Kolommen *Idee → Gepland → Actief → On hold → Afgerond*. Sleep een kaart naar een andere kolom of plek (op een telefoon via het ⠿-greepje), of gebruik **⋮** op de kaart (*Verplaatsen naar*, *Omhoog*, *Omlaag*), ook met het toetsenbord. Elke kaart toont uren t.o.v. budget, deadline (rood als die verstreken is), open taken, notities, ongelezen chat en het team. Een statuswijziging komt in de activiteit, met *Ongedaan maken*. Kolommen in- en uitklappen, per kolom een project of idee toevoegen, en het bord afdrukken als statusoverzicht. De app onthoudt welke weergave je gebruikt. |
 | **Notities** | Gedeelde notities per project: besluiten, afspraken, contactpersonen, actielijsten. Met eenvoudige opmaak (`# kop`, `- lijst`, `- [ ] taak` om af te vinken, `**vet**`, links, `@gebruikersnaam`). Vastpinnen, zoeken en afdrukken; vastgepinde notities komen ook in het projectrapport. Bewerken twee mensen tegelijk dezelfde notitie, dan waarschuwt de app en kun je samenvoegen. |
 | **Chat** | Een chat per project. Berichten verschijnen binnen ±5 seconden bij collega's die de chat open hebben, `@gebruikersnaam` markeert een bericht voor die persoon. Ongelezen-tellers op het project en in het menu, en een melding als er een nieuw bericht binnenkomt terwijl je ergens anders in de app bent. Eigen berichten bewerken/verwijderen; gesprek exporteren als tekstbestand. |
@@ -25,6 +26,35 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 - **Prognose klaar** = vandaag + resterend budget ÷ tempo.
 - **Status**: *Op schema*, *Loopt uit* (prognose ligt meer dan een week na de deadline), *Budget raakt op* (verbruik loopt >15 %-punt voor op de verstreken tijd), *Over budget*, *Deadline verstreken*, *Geen voortgang* (2 weken geen uren).
 - In de voortgangsbalk is het gevulde deel het verbruikte budget en het streepje de verstreken doorlooptijd.
+
+---
+
+## Het weekoverleg
+
+Onder **Overleg** in het menu. Het idee: tijdens het overleg hoef je niet meer tussen pagina's te wisselen. Eén scherm leidt het team door de agenda, met alle informatie uit de planner erbij, en de notulen maakt de app zelf.
+
+**Tijdens de week.** Iedereen kan agendapunten aandragen (met `#project` koppel je een punt aan een project). Actiepunten uit eerdere overleggen staan op het dashboard van de eigenaar, zoals gewone taken.
+
+**Het overleg starten.** Klik op **Overleg starten**. Kies de voorzitter, de notulist en wie er aanwezig is. De projecten voor de ronde staan al aangevinkt, die aandacht nodig hebben bovenaan. De agenda-onderdelen en hun tijd pas je aan of laat je zoals ze staan; de app onthoudt ze voor volgende keer.
+
+**De agenda** (links in beeld, met tijdbewaking per onderdeel):
+
+| Onderdeel | Wat je ziet |
+|---|---|
+| Actiepunten vorige keer | Wat er is afgesproken en of het gedaan is. Afvinken kan direct. |
+| Sinds vorig overleg | Geschreven uren per project en per persoon, afgeronde taken, behaalde mijlpalen en wat er veranderd is. |
+| Projectenronde | Per project één scherm: status en gezondheid, *wat er sinds vorige keer veranderd is* (bijv. "Op schema → Loopt uit"), uren, prognose, burn-up, fasen, open taken, aangedragen punten, en wat er vorige keer is besproken en besloten. De status wijzig je met één klik. |
+| Vooruitblik | Deadlines, mijlpalen en nieuwe fasen van de komende vier weken, geplande uren per week tegenover de capaciteit, en ideeën die op een besluit wachten (inplannen of parkeren). |
+| Agendapunten & rondvraag | Elk aangedragen punt op een eigen scherm. Tijdens het overleg kun je nog punten toevoegen. |
+| Afronden | Alle besluiten en actiepunten op een rij, wat nog niet besproken is, en de knop om af te ronden. |
+
+Bij elk onderdeel staat rechts een vak voor **aantekeningen** (wordt automatisch opgeslagen), **besluiten** en **actiepunten** (in één regel: `Offerte opvragen @collega vrijdag`). Actiepunten worden gewone taken voor die collega. Typt iemand anders tegelijk in dezelfde aantekeningen, dan blijven beide aanvullingen bewaard. Wie de planner open heeft, ziet de aantekeningen binnen een paar seconden verschijnen.
+
+**Sneltoetsen:** `←` en `→` vorige/volgende, `N` aantekening, `B` besluit, `A` actiepunt, `P` presentatiemodus (volledig scherm, groter lettertype, handig bij scherm delen in Teams), `Esc` terug.
+
+**Afronden.** De notulen staan direct klaar: aanwezigen, per project de stand van zaken (vastgelegd bij de start, zodat ze later niet veranderen), aantekeningen, alle besluiten en de actielijst. Afdrukken, bewaren als pdf, of **kopiëren als tekst** om in Teams of Outlook te plakken. Niet-besproken agendapunten schuiven door naar volgende keer. Iets vergeten? Heropen het overleg, pas het aan en rond opnieuw af.
+
+**Later terugvinden.** De **besluitenlijst** op de overlegpagina is doorzoekbaar en te filteren per project. Op elke projectpagina staat *Uit het overleg*, met wat er over dat project is besproken en besloten.
 
 ---
 
@@ -129,7 +159,9 @@ branch planner-data
 ├── data/settings.json            teamnaam, soorten werk, uren per week
 ├── data/team.json                teamleden en weergavenamen
 ├── data/live.json                lopende timers (wie werkt nu waaraan)
-├── data/tasks.json               taken
+├── data/tasks.json               taken (actiepunten uit het overleg zijn taken met een verwijzing naar het overleg)
+├── data/agenda.json              aangedragen agendapunten voor het overleg
+├── data/meetings/<overleg>.json  per overleg: aanwezigen, momentopname, aantekeningen, besluiten
 ├── data/notes/<project>.json     notities per project
 ├── data/chat/<project>/2026-12.json   chatberichten per project, één bestand per maand
 ├── data/entries/2026-12.json     urenregistraties, één bestand per maand
@@ -201,7 +233,7 @@ assets/js/stats.js      voortgang, prognoses en aggregaties
 assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
-assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord)
+assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord, meeting.js voor het overleg)
 assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
 tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```

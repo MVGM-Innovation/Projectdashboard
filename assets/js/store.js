@@ -48,7 +48,9 @@ export const DATA_FILES = {
   live: 'data/live.json',
   team: 'data/team.json',
   tasks: 'data/tasks.json',
+  agenda: 'data/agenda.json',
 };
+export const meetingPath = (id) => `data/meetings/${id}.json`;
 
 export function initialFiles() {
   return {
@@ -64,6 +66,7 @@ const emptyDb = () => ({
   projectById: new Map(), entriesByProject: new Map(), people: new Map(),
   notesByProject: new Map(), chatByProject: new Map(),
   tasks: [], tasksByProject: new Map(),
+  meetings: [], meetingById: new Map(), agenda: [],
 });
 
 export const state = {
@@ -109,12 +112,18 @@ export function applyFiles(files) {
     else if (path.startsWith('data/notes/')) {
       const pid = path.slice('data/notes/'.length, -'.json'.length);
       db.notesByProject.set(pid, (f?.notes || []).map((n) => ({ ...n, projectId: pid })));
+    } else if (path.startsWith('data/meetings/')) {
+      const m = f?.meeting;
+      if (m && !m.deleted) db.meetings.push(m);
     } else if (path.startsWith('data/chat/')) {
       const pid = path.split('/')[2];
       if (!db.chatByProject.has(pid)) db.chatByProject.set(pid, []);
       db.chatByProject.get(pid).push(...(f?.messages || []).map((m) => ({ ...m, projectId: pid })));
     }
   }
+  db.agenda = (files[DATA_FILES.agenda]?.items || []).slice().sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+  db.meetings.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.createdAt < b.createdAt ? 1 : -1));
+  for (const m of db.meetings) db.meetingById.set(m.id, m);
   db.entries.sort((a, b) => (a.start < b.start ? 1 : -1));
   for (const list of db.chatByProject.values()) list.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
   for (const list of db.notesByProject.values()) list.sort((a, b) => (!!b.pinned - !!a.pinned) || (a.updatedAt < b.updatedAt ? 1 : -1));
@@ -138,6 +147,7 @@ export function applyFiles(files) {
   for (const list of db.chatByProject.values()) for (const m of list) addPerson(m.user);
   for (const list of db.notesByProject.values()) for (const n of list) { addPerson(n.createdBy); addPerson(n.updatedBy); }
   for (const t of db.tasks) { addPerson(t.assignee); addPerson(t.createdBy); }
+  for (const m of db.meetings) { addPerson(m.chair); addPerson(m.scribe); (m.attendees || []).forEach((l) => addPerson(l)); }
   if (state.user) addPerson(state.user.login, state.user.name);
   state.db = db;
 }
@@ -149,6 +159,19 @@ export const projectNotes = (id) => state.db.notesByProject.get(id) || [];
 export const projectChat = (id) => state.db.chatByProject.get(id) || [];
 export const projectTasks = (id) => state.db.tasksByProject.get(id) || [];
 export const isDemo = () => state.backend?.kind === 'demo';
+
+/* ---------- Overleg ---------- */
+export const meetingById = (id) => state.db.meetingById.get(id);
+/** Het overleg dat nu loopt (niet afgerond), het meest recente eerst. */
+export const openMeeting = () => state.db.meetings.find((m) => m.status === 'open') || null;
+export const doneMeetings = () => state.db.meetings.filter((m) => m.status === 'done');
+/** Het laatst afgeronde overleg vóór dit overleg (of überhaupt, zonder argument). */
+export function previousMeeting(m = null) {
+  return doneMeetings().find((x) => !m || (x.id !== m.id && ((x.date || '') < (m.date || '') || ((x.date || '') === (m.date || '') && x.createdAt < m.createdAt)))) || null;
+}
+export const meetingTasks = (id) => state.db.tasks.filter((t) => t.meetingId === id);
+/** Agendapunten die nog niet in een afgerond overleg zijn behandeld. */
+export const openAgenda = () => state.db.agenda.filter((a) => !a.meetingId);
 export const me = () => state.user?.login;
 
 export function sortedProjects({ includeArchived = false } = {}) {

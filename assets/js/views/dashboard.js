@@ -1,7 +1,7 @@
 // Dashboard: totaaloverzicht van uren, projecten, wie waaraan werkt en recente activiteit.
 
-import { state, me, personName, sortedProjects } from '../store.js';
-import { esc, sum, startOfWeek, addDays, fmtHours, fmtNum, startOfMonth, fmtMonth } from '../util.js';
+import { state, me, personName, sortedProjects, openMeeting } from '../store.js';
+import { esc, sum, startOfWeek, addDays, fmtHours, fmtNum, startOfMonth, fmtMonth, fmtTime } from '../util.js';
 import { icon, avatar } from '../ui.js';
 import { chart, hbars } from '../charts.js';
 import { filterEntries, weeklyByProject, projectStats, totalsBy } from '../stats.js';
@@ -39,7 +39,9 @@ export default {
     }));
     const healthList = sortedProjects().filter((p) => p.status === 'actief' || p.status === 'gepland' || p.status === 'onhold');
 
+    const om = openMeeting();
     return `
+      ${om ? `<a class="live-strip" href="#/overleg/${esc(om.id)}"><span class="live-dot"></span><span><b>${esc(om.title)}</b> is bezig · gestart om ${esc(fmtTime(om.startedAt))} door ${esc(personName(om.createdBy))}</span><span class="btn btn-gold btn-sm">${icon('play')}Deelnemen</span></a>` : ''}
       <section class="kpis">
         ${kpi({ label: 'Mijn uren deze week', value: fmtHours(myMin), unit: 'u', icon: 'clock', sub: weekHours ? `<div class="mini-progress"><span style="width:${Math.min(100, (myMin / 60 / weekHours) * 100)}%"></span></div><span>${fmtNum(Math.round((myMin / 60 / weekHours) * 100))}% van ${weekHours} u</span>` : '' })}
         ${kpi({ label: 'Team deze week', value: fmtHours(teamMin), unit: 'u', icon: 'users', sub: delta == null ? `vorige week ${fmtHours(lastMin)} u` : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(Math.round(delta * 100)))}%</span> t.o.v. zelfde moment vorige week` })}

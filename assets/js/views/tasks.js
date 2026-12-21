@@ -144,12 +144,12 @@ export function taskGroups(tasks, opts = {}) {
 }
 
 let qtSeq = 0;
-export function quickAdd({ projectId = '', placeholder = '' } = {}) {
+export function quickAdd({ projectId = '', placeholder = '', meetingId = '', meetingRef = '', button = 'Toevoegen' } = {}) {
   const key = `qt${++qtSeq}`;
-  return `<form class="quick-task" data-on-submit="task:quick" data-project="${esc(projectId || '')}" data-qt="${key}">
+  return `<form class="quick-task" data-on-submit="task:quick" data-project="${esc(projectId || '')}" data-qt="${key}"${meetingId ? ` data-meeting="${esc(meetingId)}" data-meeting-ref="${esc(meetingRef)}"` : ''}>
     <span class="qt-icon">${icon('plus')}</span>
     <input type="text" name="q" autocomplete="off" maxlength="300" placeholder="${esc(placeholder || 'Nieuwe taak… bijv. “Offerte nalopen vrijdag #project @collega !”')}" data-on-input="task:preview" data-soft-focus aria-label="Nieuwe taak">
-    <button class="btn btn-primary btn-sm" type="submit">Toevoegen</button>
+    <button class="btn btn-primary btn-sm" type="submit">${esc(button)}</button>
     <div class="qt-preview" aria-live="polite"></div>
   </form>`;
 }
@@ -394,6 +394,7 @@ export const taskActions = {
     const pq = parseQuick(raw);
     const title = pq.title || raw;
     const data = { title, projectId: pq.projectId || form.dataset.project || null, assignee: pq.assignee || me(), due: pq.due, priority: pq.priority || 'normaal' };
+    if (form.dataset.meeting) Object.assign(data, { meetingId: form.dataset.meeting, meetingRef: form.dataset.meetingRef || null });
     const key = form.dataset.qt;
     const btn = form.querySelector('button[type=submit]');
     input.disabled = true;

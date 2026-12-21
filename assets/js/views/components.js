@@ -2,7 +2,7 @@
 
 import { state, me, projectById, personName, sortedProjects, PROJECT_STATUS } from '../store.js';
 import {
-  esc, fmtDuration, fmtHours, fmtElapsed, timeAgo, timeKey, fmtDate, fmtDateShort, dateKey, fmtDayLong,
+  esc, fmtDuration, fmtHours, fmtElapsed, timeAgo, timeKey, fmtDate, fmtDateShort, dateKey, fmtDayLong, plural,
 } from '../util.js';
 import { icon, avatar, projectLabel, healthBadge, projectDot } from '../ui.js';
 import { myTimer, elapsedMs, phaseOptions, workTypeOptions, updateRunningTimer, startTimerFlow } from '../timer.js';
@@ -121,11 +121,15 @@ export function activityText(ev) {
     case 'note.create': return `maakte notitie <b>${esc(ev.title || '')}</b> in ${plink}`;
     case 'note.edit': return `werkte notitie <b>${esc(ev.title || '')}</b> bij in ${plink}`;
     case 'note.delete': return `verwijderde notitie <b>${esc(ev.title || '')}</b> uit ${plink}`;
+    case 'meeting.start': return `startte het overleg <a href="#/overleg/${esc(ev.meetingId)}"><b>${esc(ev.title || '')}</b></a>`;
+    case 'meeting.finish': return `rondde het overleg <a href="#/overleg/${esc(ev.meetingId)}"><b>${esc(ev.title || '')}</b></a> af <span class="muted">(${esc(plural(ev.decisions || 0, 'besluit', 'besluiten'))}, ${esc(plural(ev.actions || 0, 'actiepunt', 'actiepunten'))})</span>`;
+    case 'meeting.decision': return `legde in het overleg een besluit vast${p ? ` over ${plink}` : ''}: <b>“${esc(ev.text || '')}”</b>`;
+    case 'meeting.agenda': return `zette <b>${esc(ev.title || '')}</b> op de agenda van het overleg${p ? ` (${plink})` : ''}`;
     default: return esc(ev.type);
   }
 }
 
-const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : t.startsWith('note') ? 'note' : t.startsWith('task') ? 'tasks' : 'folder');
+const typeIcon = (t) => (t.startsWith('entry') ? 'clock' : t.startsWith('milestone') ? 'flag' : t.startsWith('settings') ? 'settings' : t.startsWith('note') ? 'note' : t.startsWith('task') ? 'tasks' : t.startsWith('meeting') ? 'meeting' : 'folder');
 
 export function activityList(events, { showDate = false } = {}) {
   if (!events.length) return '<p class="muted small empty-line">Nog geen activiteit.</p>';

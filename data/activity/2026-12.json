@@ -721,6 +721,17 @@
    "title": "Innovatieteamoverleg week 52",
    "decisions": 0,
    "actions": 0
+  },
+  {
+   "id": "ev_mxxee1a5r3ts9c",
+   "ts": "2026-12-21T14:56:20.477Z",
+   "user": "qpmvgm",
+   "type": "settings.update",
+   "fields": [
+    "teamName",
+    "weekHours",
+    "workTypes"
+   ]
   }
  ]
 }

@@ -1,0 +1,210 @@
+{
+ "schema": 1,
+ "meeting": {
+  "id": "m_mxxeahp66z7fpb",
+  "title": "Innovatieteamoverleg week 52",
+  "date": "2026-12-21",
+  "chair": "qpmvgm",
+  "scribe": "qpmvgm",
+  "attendees": [
+   "LTMVGM",
+   "nvmvgm",
+   "qpmvgm"
+  ],
+  "absent": [],
+  "guests": "",
+  "sections": [
+   {
+    "key": "terugblik",
+    "minutes": 5
+   },
+   {
+    "key": "cijfers",
+    "minutes": 5
+   },
+   {
+    "key": "projecten",
+    "minutes": 30
+   },
+   {
+    "key": "vooruit",
+    "minutes": 5
+   },
+   {
+    "key": "agendapunten",
+    "minutes": 10
+   },
+   {
+    "key": "afsluiting",
+    "minutes": 5
+   }
+  ],
+  "projectIds": [
+   "p_mxok0jez396f2n",
+   "p_mxojmmdyckh13v",
+   "p_mxolagwrhm2yf8",
+   "p_mxoinm1xyzyz3r",
+   "p_mxok87dtc2zvgx",
+   "p_mxok5mvmhwg7mm",
+   "p_mxokced5td94vi",
+   "p_mxok9qhn87gkuk",
+   "p_mxol4c0v117bmz",
+   "p_mxokaywayvfx3g"
+  ],
+  "prevMeetingId": null,
+  "since": "2026-12-14T14:53:35.128Z",
+  "snapshot": {
+   "p_mxoinm1xyzyz3r": {
+    "name": "VvE Manager",
+    "status": "actief",
+    "health": "slow",
+    "spent": 254,
+    "budget": 14400,
+    "budgetPct": 0.017638888888888888,
+    "timePct": 0.2417910447761194,
+    "end": "2027-09-01",
+    "forecastEnd": "2031-03-30",
+    "openTasks": 0,
+    "sinceMinutes": 254
+   },
+   "p_mxojmmdyckh13v": {
+    "name": "KTV-enquetes",
+    "status": "actief",
+    "health": "idle",
+    "spent": 645,
+    "budget": 4800,
+    "budgetPct": 0.134375,
+    "timePct": 0.6183206106870229,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxok0jez396f2n": {
+    "name": "Compliance",
+    "status": "actief",
+    "health": "slow",
+    "spent": 318,
+    "budget": 4800,
+    "budgetPct": 0.06625,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": "2027-06-26",
+    "openTasks": 0,
+    "sinceMinutes": 318
+   },
+   "p_mxok5mvmhwg7mm": {
+    "name": "Onderhoudsoffertes vergelijken",
+    "status": "actief",
+    "health": "none",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxok87dtc2zvgx": {
+    "name": "Notula - API Twinq doorontwikkeling",
+    "status": "actief",
+    "health": "none",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxok9qhn87gkuk": {
+    "name": "Relatiebestand",
+    "status": "actief",
+    "health": "none",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxokaywayvfx3g": {
+    "name": "Automatiseringen relaties & overnames",
+    "status": "onhold",
+    "health": "paused",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxokced5td94vi": {
+    "name": "Operations Dashboard",
+    "status": "actief",
+    "health": "none",
+    "spent": 195,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 195
+   },
+   "p_mxol4c0v117bmz": {
+    "name": "WhatsApp in Talkdesk",
+    "status": "actief",
+    "health": "none",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 0.10714285714285714,
+    "end": "2027-02-09",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxol5pl0l49h9t": {
+    "name": "MVGM Green telefoonlijn",
+    "status": "afgerond",
+    "health": "done",
+    "spent": 0,
+    "budget": 0,
+    "budgetPct": null,
+    "timePct": 1,
+    "end": "2026-12-11",
+    "forecastEnd": null,
+    "openTasks": 0,
+    "sinceMinutes": 0
+   },
+   "p_mxolagwrhm2yf8": {
+    "name": "ProjectPlanning Innovatie Team",
+    "status": "actief",
+    "health": "slow",
+    "spent": 834,
+    "budget": 1200,
+    "budgetPct": 0.695,
+    "timePct": 0.9607843137254902,
+    "end": "2026-12-23",
+    "forecastEnd": "2027-01-03",
+    "openTasks": 0,
+    "sinceMinutes": 634
+   }
+  },
+  "status": "open",
+  "createdBy": "qpmvgm",
+  "createdAt": "2026-12-21T14:53:35.595Z",
+  "startedAt": "2026-12-21T14:53:35.595Z",
+  "endedAt": null,
+  "endedBy": null,
+  "items": {},
+  "decisions": []
+ }
+}

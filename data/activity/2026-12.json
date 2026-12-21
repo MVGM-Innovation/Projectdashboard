@@ -703,6 +703,14 @@
    "minutes": 60,
    "description": "Overleg over de data die ingeladen moet gaan worden. Ook gevraagd om een Functioneel document van het programma.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mxxeai25tqpr0k",
+   "ts": "2026-12-21T14:53:35.595Z",
+   "user": "qpmvgm",
+   "type": "meeting.start",
+   "meetingId": "m_mxxeahp66z7fpb",
+   "title": "Innovatieteamoverleg week 52"
   }
  ]
 }

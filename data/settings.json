@@ -11,5 +11,36 @@
   "Projectmanagement",
   "Support"
  ],
- "weekHours": 40
+ "weekHours": 40,
+ "meeting": {
+  "weekday": 1,
+  "time": "10:00",
+  "sections": [
+   {
+    "key": "terugblik",
+    "minutes": 5
+   },
+   {
+    "key": "cijfers",
+    "minutes": 5
+   },
+   {
+    "key": "projecten",
+    "minutes": 30
+   },
+   {
+    "key": "vooruit",
+    "minutes": 5
+   },
+   {
+    "key": "agendapunten",
+    "minutes": 10
+   },
+   {
+    "key": "afsluiting",
+    "minutes": 5
+   }
+  ],
+  "title": "Innovatieteamoverleg week {week}"
+ }
 }

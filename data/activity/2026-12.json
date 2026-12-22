@@ -741,6 +741,17 @@
    "projectId": "p_mxolagwrhm2yf8",
    "noteId": "n_mxxf37fo8u6uqz",
    "title": "How to Azure?"
+  },
+  {
+   "id": "ev_mxyhym1ih0xfeb",
+   "ts": "2026-12-22T09:24:05.525Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mxyhylo0niz9k0",
+   "minutes": 68,
+   "description": "Het toevoegen van een overleg module.",
+   "source": "timer"
   }
  ]
 }

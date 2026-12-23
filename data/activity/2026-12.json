@@ -761,6 +761,17 @@
    "projectId": "p_mxojmmdyckh13v",
    "noteId": "n_mxzux9tzcumb7c",
    "title": "Rapporten draaien"
+  },
+  {
+   "id": "ev_mxzuzsc1ovvkwd",
+   "ts": "2026-12-23T08:16:41.521Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxojmmdyckh13v",
+   "entryId": "e_mxzuzrz7zkya07",
+   "minutes": 60,
+   "description": "Business geholpen met data verkrijgen uit de ingevulde enquêtes, wel tegen veel dingen aangelopen dat dit nu niet makkelijk kan en daarbij ook niet op medewerker niveau kan kijken.",
+   "source": "handmatig"
   }
  ]
 }

@@ -752,6 +752,15 @@
    "minutes": 68,
    "description": "Het toevoegen van een overleg module.",
    "source": "timer"
+  },
+  {
+   "id": "ev_mxzuxa7jp1md23",
+   "ts": "2026-12-23T08:14:44.719Z",
+   "user": "qpmvgm",
+   "type": "note.create",
+   "projectId": "p_mxojmmdyckh13v",
+   "noteId": "n_mxzux9tzcumb7c",
+   "title": "Rapporten draaien"
   }
  ]
 }

@@ -793,6 +793,15 @@
    "name": "ProjectPlanning Innovatie Team",
    "from": "actief",
    "to": "afgerond"
+  },
+  {
+   "id": "ev_mya3ubim8uoojb",
+   "ts": "2026-12-30T12:22:04.750Z",
+   "user": "qpmvgm",
+   "type": "note.create",
+   "projectId": "p_mxolagwrhm2yf8",
+   "noteId": "n_mya3ub5wqetqs6",
+   "title": "Eerst gebruiken op Github zoals het nu is ingericht."
   }
  ]
 }

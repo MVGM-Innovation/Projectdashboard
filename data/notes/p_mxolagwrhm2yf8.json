@@ -20,6 +20,16 @@
    "createdAt": "2026-12-21T15:15:55.339Z",
    "updatedBy": "qpmvgm",
    "updatedAt": "2026-12-21T15:15:55.339Z"
+  },
+  {
+   "id": "n_mya3ub5wqetqs6",
+   "title": "Eerst gebruiken op Github zoals het nu is ingericht.",
+   "body": "We gaan de applicatie eerst gebruiken zoals hij nu is ingericht en daarna kunnen we kijken of we het in de Azure omgeving zetten.",
+   "pinned": false,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-30T12:22:04.750Z",
+   "updatedBy": "qpmvgm",
+   "updatedAt": "2026-12-30T12:22:04.750Z"
   }
  ]
 }

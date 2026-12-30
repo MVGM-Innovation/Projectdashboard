@@ -217,6 +217,19 @@
    "minutes": 60,
    "user": "qpmvgm",
    "createdAt": "2026-12-23T08:16:41.521Z"
+  },
+  {
+   "id": "e_mya3s2u4nuvsjl",
+   "source": "handmatig",
+   "projectId": "p_mxolagwrhm2yf8",
+   "phaseId": "ph_mxq2kiyfv91nnq",
+   "workType": "Ontwikkeling",
+   "description": "Klaarmaken van de projectplanner, zodat we hem kunnen gaan gebruiken.",
+   "start": "2026-12-28T08:15:00.000Z",
+   "end": "2026-12-28T10:00:00.000Z",
+   "minutes": 105,
+   "user": "qpmvgm",
+   "createdAt": "2026-12-30T12:20:20.657Z"
   }
  ]
 }

@@ -772,6 +772,17 @@
    "minutes": 60,
    "description": "Business geholpen met data verkrijgen uit de ingevulde enquêtes, wel tegen veel dingen aangelopen dat dit nu niet makkelijk kan en daarbij ook niet op medewerker niveau kan kijken.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mya3s3764h5vk2",
+   "ts": "2026-12-30T12:20:20.657Z",
+   "user": "qpmvgm",
+   "type": "entry.add",
+   "projectId": "p_mxolagwrhm2yf8",
+   "entryId": "e_mya3s2u4nuvsjl",
+   "minutes": 105,
+   "description": "Klaarmaken van de projectplanner, zodat we hem kunnen gaan gebruiken.",
+   "source": "handmatig"
   }
  ]
 }

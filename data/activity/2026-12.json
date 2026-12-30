@@ -783,6 +783,16 @@
    "minutes": 105,
    "description": "Klaarmaken van de projectplanner, zodat we hem kunnen gaan gebruiken.",
    "source": "handmatig"
+  },
+  {
+   "id": "ev_mya3snpprdks3e",
+   "ts": "2026-12-30T12:20:47.244Z",
+   "user": "qpmvgm",
+   "type": "project.status",
+   "projectId": "p_mxolagwrhm2yf8",
+   "name": "ProjectPlanning Innovatie Team",
+   "from": "actief",
+   "to": "afgerond"
   }
  ]
 }

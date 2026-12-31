@@ -882,6 +882,17 @@
    "fields": [
     "fasering"
    ]
+  },
+  {
+   "id": "ev_mybfozhknbd1c4",
+   "ts": "2026-12-31T10:41:37.448Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxok0jez396f2n",
+   "name": "Compliance",
+   "fields": [
+    "fasering"
+   ]
   }
  ]
 }

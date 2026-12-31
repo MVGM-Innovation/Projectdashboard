@@ -16,6 +16,21 @@
    "createdAt": "2026-12-17T09:20:07.461Z",
    "updatedAt": "2026-12-17T11:07:01.529Z",
    "updatedBy": "qpmvgm"
+  },
+  {
+   "id": "t_mybfefckldseb4",
+   "title": "Plan schrijven voor toevoeging in Operations dashboard",
+   "notes": "",
+   "projectId": "p_mxok0jez396f2n",
+   "assignee": "qpmvgm",
+   "due": null,
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:33:26.543Z",
+   "updatedAt": "2026-12-31T10:33:26.543Z"
   }
  ]
 }

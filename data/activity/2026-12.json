@@ -811,6 +811,16 @@
    "projectId": "p_mxok0jez396f2n",
    "noteId": "n_mybfds5yszuj31",
    "title": "Klachten werking."
+  },
+  {
+   "id": "ev_mybfegpbobe25q",
+   "ts": "2026-12-31T10:33:26.543Z",
+   "user": "qpmvgm",
+   "type": "task.create",
+   "projectId": "p_mxok0jez396f2n",
+   "taskId": "t_mybfefckldseb4",
+   "title": "Plan schrijven voor toevoeging in Operations dashboard",
+   "assignee": "qpmvgm"
   }
  ]
 }

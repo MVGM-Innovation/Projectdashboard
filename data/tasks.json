@@ -51,17 +51,18 @@
   {
    "id": "t_mybfil3mjficet",
    "title": "Toegang via Sogeti regelen",
-   "notes": "",
+   "notes": "Dit moet via Martijn Verheij.",
    "projectId": "p_mxokced5td94vi",
    "assignee": "qpmvgm",
-   "due": null,
-   "priority": "normaal",
+   "due": "2027-01-29",
+   "priority": "hoog",
    "done": false,
    "doneAt": null,
    "doneBy": null,
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-31T10:36:39.334Z",
-   "updatedAt": "2026-12-31T10:36:39.334Z"
+   "updatedAt": "2026-12-31T10:37:26.983Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

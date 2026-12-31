@@ -35,7 +35,7 @@
   {
    "id": "t_mybfglx176q6b2",
    "title": "Inzichtelijk maken waar we staan",
-   "notes": "",
+   "notes": "Dit doen door de werking te visualiseren en daarna met de projectgroep te bepalen of dat dit juist is.",
    "projectId": "p_mxojmmdyckh13v",
    "assignee": "qpmvgm",
    "due": null,
@@ -45,7 +45,8 @@
    "doneBy": null,
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-31T10:35:07.047Z",
-   "updatedAt": "2026-12-31T10:35:07.047Z"
+   "updatedAt": "2026-12-31T10:35:52.888Z",
+   "updatedBy": "qpmvgm"
   }
  ]
 }

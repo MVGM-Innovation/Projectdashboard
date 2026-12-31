@@ -78,6 +78,21 @@
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-31T10:38:26.854Z",
    "updatedAt": "2026-12-31T10:38:26.854Z"
+  },
+  {
+   "id": "t_mybfl9g91q9fd6",
+   "title": "Functioneel ontwerp (Verdel)",
+   "notes": "",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "assignee": "qpmvgm",
+   "due": null,
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:38:44.197Z",
+   "updatedAt": "2026-12-31T10:38:44.197Z"
   }
  ]
 }

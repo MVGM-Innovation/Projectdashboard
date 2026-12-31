@@ -60,35 +60,35 @@
     "qpmvgm"
    ],
    "startDate": "2026-10-01",
-   "endDate": "2027-02-09",
+   "endDate": "2032-03-26",
    "budgetHours": 80,
    "phases": [
     {
      "id": "ph_mxojkrz9gas5dx",
      "name": "Uitzoeken",
      "start": "2026-10-01",
-     "end": "2026-10-31",
+     "end": "2027-12-23",
      "budgetHours": 36
     },
     {
      "id": "ph_mxojl5p952i8jh",
      "name": "Activatie",
      "start": "2026-11-01",
-     "end": "2026-12-15",
+     "end": "2028-04-19",
      "budgetHours": 10
     },
     {
      "id": "ph_mxojlf2cjlrgo9",
      "name": "Refine",
      "start": "2026-12-16",
-     "end": "2027-01-22",
+     "end": "2029-08-14",
      "budgetHours": null
     },
     {
      "id": "ph_mxojlploq2o4uw",
      "name": "Deploy",
-     "start": "2027-01-23",
-     "end": "2027-02-15",
+     "start": "2029-08-15",
+     "end": "2032-03-26",
      "budgetHours": null
     }
    ],
@@ -96,7 +96,7 @@
    "archived": false,
    "createdAt": "2026-12-15T10:13:04.055Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-16T11:40:44.313Z",
+   "updatedAt": "2026-12-31T12:16:07.517Z",
    "updatedBy": "qpmvgm"
   },
   {

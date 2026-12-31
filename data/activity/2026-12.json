@@ -893,6 +893,16 @@
    "fields": [
     "fasering"
    ]
+  },
+  {
+   "id": "ev_mybj2iji54sp4c",
+   "ts": "2026-12-31T12:16:07.517Z",
+   "user": "qpmvgm",
+   "projectId": "p_mxojmmdyckh13v",
+   "name": "KTV-enquetes",
+   "type": "project.replan",
+   "from": "2027-02-09",
+   "to": "2032-03-26"
   }
  ]
 }

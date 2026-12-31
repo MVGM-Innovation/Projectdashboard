@@ -93,6 +93,22 @@
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-31T10:38:44.197Z",
    "updatedAt": "2026-12-31T10:38:44.197Z"
+  },
+  {
+   "id": "t_mybj2i5zliku69",
+   "title": "Opdrachtgever informeren: KTV-enquetes is klaar op 26 mrt",
+   "notes": "",
+   "projectId": "p_mxojmmdyckh13v",
+   "assignee": "qpmvgm",
+   "due": "2027-01-04",
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T12:16:07.517Z",
+   "updatedAt": "2026-12-31T12:16:07.517Z",
+   "order": 0
   }
  ]
 }

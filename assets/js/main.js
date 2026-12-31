@@ -24,6 +24,10 @@ import { openDiagnostics } from './views/diagnose.js';
 import { oauthEnabled, startOAuth, completeOAuthIfPresent } from './auth-oauth.js';
 import { checkNewMessages, setOpenChatHook, totalUnread } from './views/collab.js';
 import { setPollFast } from './store.js';
+import { adviceActions } from './views/advice.js';
+import { wizardActions } from './views/wizard.js';
+import { weekcheckActions } from './views/weekcheck.js';
+import { stepActions } from './views/steps.js';
 
 // Niet in een frame laten openen (bescherming tegen clickjacking)
 if (window.top !== window.self) {
@@ -64,6 +68,10 @@ const NAV = [
 const actions = {
   ...loginActions,
   ...taskActions,
+  ...adviceActions,
+  ...wizardActions,
+  ...weekcheckActions,
+  ...stepActions,
   'timer:start': (el) => startTimerFlow({ projectId: el.dataset.project, phaseId: el.dataset.phase || undefined }),
   'timer:stop': () => stopTimerFlow(),
   'entry:new': (el) => openEntryModal(null, { projectId: el.dataset.project || '', date: el.dataset.date || '' }),

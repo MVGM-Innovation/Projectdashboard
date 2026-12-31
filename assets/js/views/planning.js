@@ -1,13 +1,17 @@
 // Globale planning: tijdlijn (Gantt) van alle projecten, werklast gepland vs. gerealiseerd en prognoses.
 
-import { state, sortedProjects, rerender, OTHER_COLOR } from '../store.js';
 import {
-  esc, addDays, addMonths, startOfMonth, startOfWeek, daysBetween, parseDateKey, fmtDate, fmtDateShort, fmtHours, isoWeek, startOfDay, sum,
+  state, sortedProjects, rerender, personName, projectById, OTHER_COLOR,
+} from '../store.js';
+import {
+  esc, addDays, addMonths, startOfMonth, startOfWeek, daysBetween, parseDateKey, fmtDate, fmtDateShort, fmtHours, isoWeek, startOfDay, sum, plural,
 } from '../util.js';
-import { icon, healthBadge } from '../ui.js';
+import { icon, avatar, healthBadge } from '../ui.js';
 import { chart } from '../charts.js';
 import { projectStats, phaseStats, plannedPerWeek } from '../stats.js';
 import { printReport } from '../export.js';
+import { workload } from '../plan.js';
+import { isWorkday } from '../calendar.js';
 import { projectHealthTable, cardHead, tableToggleBtn } from './components.js';
 
 const view = { months: 6, offset: 0, scope: 'open', phases: true };
@@ -128,6 +132,35 @@ function capacity() {
   };
 }
 
+/** Drukte: per persoon per week het geplande werk tegenover de beschikbare tijd. */
+function loadCard() {
+  const wl = workload({ weeks: 8 });
+  const members = new Set();
+  for (const p of state.db.projects) if (!p.archived && ['actief', 'gepland'].includes(p.status)) [p.owner, ...(p.members || [])].forEach((l) => l && members.add(l));
+  for (const l of wl.load.keys()) members.add(l);
+  const people = [...members].sort((a, b) => personName(a).localeCompare(personName(b), 'nl'));
+  if (!people.length) return '';
+  const u = (m) => Math.round(m / 60);
+  const row = (login) => {
+    const cap = wl.capacity(login);
+    const load = wl.loadOf(login);
+    return `<tr><td><span class="person">${avatar(login, { size: 26 })}<span>${esc(personName(login))}</span></span></td>${wl.weekStarts.map((w, i) => {
+      const r = cap[i] ? load[i] / cap[i] : load[i] ? 2 : 0;
+      const tone = !u(load[i]) ? 'leeg' : r > 1.1 && load[i] - cap[i] > 120 ? 'vol' : r > 0.85 ? 'krap' : 'ok';
+      const word = { leeg: 'niets gepland', vol: 'te veel', krap: 'goed gevuld', ok: 'ruimte over' }[tone];
+      const parts = [...(wl.items.get(login) || new Map())].filter(([, v]) => u(v[i])).sort((a, b) => b[1][i] - a[1][i])
+        .map(([pid, v]) => `<div class="tt-row"><span class="lg-sw" style="--c:${esc(projectById(pid)?.color || OTHER_COLOR)}"></span><span>${esc(projectById(pid)?.name || '')}</span><b>${u(v[i])} u</b></div>`).join('');
+      const tip = `<div class="tt-title">${esc(personName(login))} · week ${isoWeek(w)}</div>${parts}<div class="tt-total">${u(load[i])} u gepland, ${u(cap[i])} u beschikbaar: ${word}</div>`;
+      return `<td class="heat heat-${tone}" data-tip="${esc(tip)}"><b>${u(load[i])}</b><small>/ ${u(cap[i])}</small></td>`;
+    }).join('')}</tr>`;
+  };
+  return `<section class="card">
+    ${cardHead('Drukte per persoon', '<div class="heat-legend"><span class="heat-ok">ruimte over</span><span class="heat-krap">goed gevuld</span><span class="heat-vol">te veel</span></div>', 'Gepland werk en beschikbare projecturen per week. Stappen tellen bij wie ze doet; fasen zonder stappen zijn verdeeld over het team.')}
+    <div class="table-wrap"><table class="table heat-table"><tr><th>Wie</th>${wl.weekStarts.map((w, i) => { const vrij = [0, 1, 2, 3, 4].filter((d) => !isWorkday(addDays(w, d))).length; return `<th>wk ${isoWeek(w)}<small>${i === 0 ? 'rest deze week' : vrij ? plural(vrij, 'feestdag', 'feestdagen') : esc(fmtDateShort(w))}</small></th>`; }).join('')}</tr>${people.map(row).join('')}</table></div>
+    <p class="muted small">Klopt de beschikbare tijd niet? Pas onder Instellingen de uren per week per persoon aan.</p>
+  </section>`;
+}
+
 export default {
   title: 'Planning',
   render() {
@@ -150,6 +183,7 @@ export default {
         </div>
         ${ganttHtml(projects, { from, to, showPhases: view.phases })}
       </section>
+      ${loadCard()}
       <section class="grid grid-main">
         <div class="card">
           ${cardHead('Werklast: gepland vs. gerealiseerd', tableToggleBtn(), 'Uren per week voor het hele team. Gepland = fasebudget gelijk verdeeld over de looptijd van elke fase.')}
@@ -166,7 +200,7 @@ export default {
         </div>
       </section>
       <section class="card">
-        ${cardHead('Prognoses per project', '', 'Prognose = wanneer het resterende budget op is bij het tempo van de laatste 4 weken')}
+        ${cardHead('Prognoses per project', '', 'Prognose = wanneer het klaar is bij het tempo van de laatste 4 weken. Met een stappenplan telt het werk dat nog open staat, anders het urenbudget dat over is.')}
         ${projectHealthTable(projects)}
       </section>`;
   },

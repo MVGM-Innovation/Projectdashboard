@@ -9,6 +9,7 @@ import {
   timerCard, timerCardActions, liveList, activityList, projectHealthTable, kpi, cardHead, tableToggleBtn, weeklyTable,
 } from './components.js';
 import { myTasksCard } from './tasks.js';
+import { adviceCard } from './advice.js';
 
 export default {
   title: 'Dashboard',
@@ -42,6 +43,11 @@ export default {
     const om = openMeeting();
     return `
       ${om ? `<a class="live-strip" href="#/overleg/${esc(om.id)}"><span class="live-dot"></span><span><b>${esc(om.title)}</b> is bezig · gestart om ${esc(fmtTime(om.startedAt))} door ${esc(personName(om.createdBy))}</span><span class="btn btn-gold btn-sm">${icon('play')}Deelnemen</span></a>` : ''}
+      <section class="grid grid-main">
+        ${adviceCard()}
+        ${myTasksCard()}
+      </section>
+
       <section class="kpis">
         ${kpi({ label: 'Mijn uren deze week', value: fmtHours(myMin), unit: 'u', icon: 'clock', sub: weekHours ? `<div class="mini-progress"><span style="width:${Math.min(100, (myMin / 60 / weekHours) * 100)}%"></span></div><span>${fmtNum(Math.round((myMin / 60 / weekHours) * 100))}% van ${weekHours} u</span>` : '' })}
         ${kpi({ label: 'Team deze week', value: fmtHours(teamMin), unit: 'u', icon: 'users', sub: delta == null ? `vorige week ${fmtHours(lastMin)} u` : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${fmtNum(Math.abs(Math.round(delta * 100)))}%</span> t.o.v. zelfde moment vorige week` })}
@@ -50,14 +56,11 @@ export default {
       </section>
 
       <section class="grid grid-main">
-        <div class="stack-col">
-          ${timerCard()}
-          <div class="card">
-            ${cardHead('Nu bezig', `<span class="count">${Object.keys(state.db.live).length}</span>`, 'Live timers van het team')}
-            ${liveList()}
-          </div>
+        ${timerCard()}
+        <div class="card">
+          ${cardHead('Nu bezig', `<span class="count">${Object.keys(state.db.live).length}</span>`, 'Live timers van het team')}
+          ${liveList()}
         </div>
-        ${myTasksCard()}
       </section>
 
       <section class="grid grid-main">

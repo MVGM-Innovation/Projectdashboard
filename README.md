@@ -8,24 +8,54 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 
 | Onderdeel | Wat je ermee doet |
 |---|---|
+| **Wat moet er nu gebeuren?** | Bovenaan het dashboard: per project het belangrijkste advies in gewone taal, met een knop die het oplost. Zie *Slim plannen* hieronder. |
 | **Dashboard** | Uren deze week (jij en het team), projecten die aandacht nodig hebben, live overzicht van wie nu waaraan werkt, uren per week per project, recente activiteit. |
 | **Timer** | Start/stop per project, met fase, soort werk en een korte beschrijving. De timer loopt door als je de pagina sluit en is zichtbaar voor collega's. Vergeten te starten? Pas de start- en eindtijd aan bij het stoppen, of voeg uren handmatig toe. |
 | **Taken** | Schiet je iets te binnen? Klik bovenin op **Taak** of druk ergens in de app op **T**, of typ het direct in *Mijn taken* op je dashboard. In één regel herkent de app de datum (`vandaag`, `morgen`, `vrijdag`, `volgende week`, `20-12`), het project (`#huurdersportaal` of `#001`), voor wie (`@gebruikersnaam`) en prioriteit (`!`). Op het dashboard zie je wat te laat is, wat vandaag moet en wat er deze week aankomt. Taken kun je toewijzen aan collega's (zij krijgen een melding), per project bekijken, afvinken met *Ongedaan maken*, en vanuit een taak direct de timer starten. Export als CSV. |
-| **Mijn uren** | Weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
-| **Projecten** | Drie weergaven: kaarten, lijst en **kanbanbord**. Per project: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. Filter op *Mijn projecten*. |
+| **Mijn uren** | Met *Week invullen* zet je alle uren van een week in één tabel. Verder een weekoverzicht per dag, registraties bewerken, weekstaat afdrukken. Je kunt ook de week van een collega bekijken (alleen-lezen). |
+| **Projecten** | Drie weergaven: kaarten, lijst en **kanbanbord**. Elk project opent met het **stappenplan** en een kort oordeel over hoe het ervoor staat. Onder *Cijfers*: burn-up-grafiek, fasering, mijlpalen, uren per persoon en soort werk. Filter op *Mijn projecten*. |
 | **Overleg** | De centrale plek voor het wekelijkse teamoverleg, zie hieronder. |
 | **Kanbanbord** | Kolommen *Idee → Gepland → Actief → On hold → Afgerond*. Sleep een kaart naar een andere kolom of plek (op een telefoon via het ⠿-greepje), of gebruik **⋮** op de kaart (*Verplaatsen naar*, *Omhoog*, *Omlaag*), ook met het toetsenbord. Elke kaart toont uren t.o.v. budget, deadline (rood als die verstreken is), open taken, notities, ongelezen chat en het team. Een statuswijziging komt in de activiteit, met *Ongedaan maken*. Kolommen in- en uitklappen, per kolom een project of idee toevoegen, en het bord afdrukken als statusoverzicht. De app onthoudt welke weergave je gebruikt. |
 | **Notities** | Gedeelde notities per project: besluiten, afspraken, contactpersonen, actielijsten. Met eenvoudige opmaak (`# kop`, `- lijst`, `- [ ] taak` om af te vinken, `**vet**`, links, `@gebruikersnaam`). Vastpinnen, zoeken en afdrukken; vastgepinde notities komen ook in het projectrapport. Bewerken twee mensen tegelijk dezelfde notitie, dan waarschuwt de app en kun je samenvoegen. |
 | **Chat** | Een chat per project. Berichten verschijnen binnen ±5 seconden bij collega's die de chat open hebben, `@gebruikersnaam` markeert een bericht voor die persoon. Ongelezen-tellers op het project en in het menu, en een melding als er een nieuw bericht binnenkomt terwijl je ergens anders in de app bent. Eigen berichten bewerken/verwijderen; gesprek exporteren als tekstbestand. |
-| **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
+| **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, **drukte per persoon** voor de komende acht weken, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
 | **Activiteit** | Wie heeft wanneer wat gelogd, te filteren per persoon/project. Plus de echte **Git-historie**: elke wijziging is een commit op naam van het GitHub-account dat hem deed. |
 | **Rapportages** | Per project, medewerker × project, weekstaat, soort werk, projectstatus en alle registraties. Exporteren als CSV (opent direct goed in Nederlandse Excel), kopiëren naar het klembord, of afdrukken/opslaan als PDF. |
 
-### Hoe wordt de prognose berekend?
-- **Tempo** = gemiddeld aantal uren per week over de laatste 4 weken.
-- **Prognose klaar** = vandaag + resterend budget ÷ tempo.
-- **Status**: *Op schema*, *Loopt uit* (prognose ligt meer dan een week na de deadline), *Budget raakt op* (verbruik loopt >15 %-punt voor op de verstreken tijd), *Over budget*, *Deadline verstreken*, *Geen voortgang* (2 weken geen uren).
-- In de voortgangsbalk is het gevulde deel het verbruikte budget en het streepje de verstreken doorlooptijd.
+---
+
+## Slim plannen
+
+Je hoeft geen projectmanager te zijn. De app maakt het plan, houdt het in de gaten en zegt wat er moet gebeuren.
+
+**1. Nieuw project in drie stappen.** Klik op **Nieuw project**.
+1. *Wat ga je doen?* Typ de naam. De app herkent het soort project (app, dashboard, werkwijze verbeteren, leverancier kiezen, overname, onderzoek) en kiest een aanpak die daarbij past. Je kunt ook een eerder project als voorbeeld nemen, met de uren die het echt kostte.
+2. *Hoe groot en wanneer?* Kies klein, gemiddeld of groot, en wie er meewerken. De app rekent direct uit wanneer het klaar is. Heb je een harde einddatum die niet past, dan krijg je oplossingen die wel passen.
+3. *Klopt het plan?* Fasen, stappen, datums, uren en namen staan al ingevuld. Haal weg wat niet past.
+
+Zelf alles invullen kan nog steeds, met *Liever zelf invullen*.
+
+**2. Bestaande projecten.** Open het project en klik op **Maak stappenplan**. Je eigen fasen, datums en uren blijven staan; er komen alleen stappen bij. Fasen die al voorbij zijn, staan alvast op *Is al klaar*.
+
+**3. Bijhouden.** Vink stappen af zodra ze klaar zijn. Eén keer per week doe je de **Weekcheck** (dashboard): per project klik je aan wat af is en hoe het loopt. Dat kost ongeveer een minuut per project. Loopt iets vast, dan staat het meteen op de agenda van het overleg.
+
+**4. Bijsturen.** Bij een advies staat altijd een knop. *Bekijk oplossingen* laat zien wat je kunt doen: meer tijd nemen, de einddatum houden (met de uren die dan nodig zijn) of zelf een datum kiezen. De app verschuift daarna alle open fasen, stappen en mijlpalen. Bedenk je je, klik dan direct daarna op *Ongedaan maken* in de melding. Met *Niet nu* verberg je een advies een week, alleen voor jezelf.
+
+### Zo rekent de app
+
+| Wat | Hoe |
+|---|---|
+| **Werk af** | Elke fase telt mee naar rato van zijn uren, en elke stap naar rato van zijn geschatte uren. Een afgeronde fase telt voor 100%. |
+| **Verwacht totaal aan uren** | Kostte het werk dat af is meer uren dan gepland, dan geldt dat ook voor de rest. In het begin telt dit nog licht mee, vanaf 30% werk af volledig. |
+| **Verwacht klaar** | Vandaag + werk dat nog open staat ÷ tempo van de laatste 4 weken. Schrijven jullie (bijna) geen uren, dan is het tempo gebaseerd op afgevinkte stappen. In de eerste twee weken doet de app nog geen voorspelling. |
+| **Zonder stappenplan** | Dan kan de app alleen naar uren kijken: vandaag + resterend budget ÷ tempo. |
+| **Nieuwe planning** | Uren ÷ uren per week van het team, plus één dag per fase voor akkoord, plus speling. Weekenden en feestdagen tellen niet mee. |
+| **Vrije uren per persoon** | Uren per week × deel voor projecten (standaard 80%), min het werk dat al gepland staat. |
+| **Leren van eerdere projecten** | Vanaf drie afgeronde projecten met een budget past de app de urenschatting aan op wat jullie projecten echt kostten. |
+
+De uren per week, het deel voor projecten en de speling (standaard 15%) pas je aan onder *Instellingen*. De uren voor klein, gemiddeld en groot en alle voorbeeldstappen staan in `assets/js/templates.js`. Het zijn startwaarden, geen normen: pas ze aan jullie eigen ervaring aan.
+
+**Status**: *Op schema*, *Loopt uit* (verwacht klaar meer dan een week na de deadline), *Budget raakt op* (verwacht totaal meer dan 10% boven het budget; zonder stappenplan: verbruik loopt >15 %-punt voor op de verstreken tijd), *Over budget*, *Deadline verstreken*, *Geen voortgang* (2 weken geen uren en geen stap afgevinkt).
 
 ---
 
@@ -116,6 +146,9 @@ Klaar. Op het inlogscherm staat nu **Inloggen met GitHub**. De eerste keer vraag
 4. **Inloggen.** Open de app, plak je token en klik *Inloggen*. De repository wordt automatisch herkend uit het adres.
 5. **Opslag aanmaken.** De eerste keer vraagt de app om de opslag aan te maken. Dit maakt een aparte branch `planner-data` aan. Dit hoeft maar één keer, door één persoon.
 
+### Bijwerken naar een nieuwe versie
+Upload alle bestanden opnieuw naar de hoofdmap van de repository (*Add file → Upload files*). Heb je `config.js` aangepast? Sla dat bestand dan over. Je projecten, uren en taken staan op een aparte branch en veranderen niet. Ververs daarna de pagina met Ctrl+F5.
+
 ### Lukt inloggen of opslaan niet?
 Klik op het inlogscherm op **Eerst testen wat dit token mag**, of in de app op *Instellingen → Verbinding & rechten controleren*. De app controleert stap voor stap: token, toegang tot de repository, je eigen rechten, de data-branch en of het token mag schrijven (met een test die niets zichtbaars wijzigt). Je ziet direct **wat je nu kunt** (bekijken, opslaan, opslag aanmaken) en per probleem wat je moet doen. Moet een beheerder iets regelen, dan kun je een kant-en-klaar bericht voor die beheerder kopiëren.
 
@@ -155,11 +188,11 @@ De app waarschuwt als de data in een openbare repository staat.
 
 ```
 branch planner-data
-├── data/projects.json            projecten, fasen, mijlpalen, budgetten, volgorde op het bord
+├── data/projects.json            projecten, fasen, mijlpalen, budgetten, weekchecks, volgorde op het bord
 ├── data/settings.json            teamnaam, soorten werk, uren per week
 ├── data/team.json                teamleden en weergavenamen
 ├── data/live.json                lopende timers (wie werkt nu waaraan)
-├── data/tasks.json               taken (actiepunten uit het overleg zijn taken met een verwijzing naar het overleg)
+├── data/tasks.json               taken en stappen van het stappenplan (actiepunten uit het overleg zijn taken met een verwijzing naar het overleg)
 ├── data/agenda.json              aangedragen agendapunten voor het overleg
 ├── data/meetings/<overleg>.json  per overleg: aanwezigen, momentopname, aantekeningen, besluiten
 ├── data/notes/<project>.json     notities per project
@@ -230,10 +263,14 @@ assets/js/backend-github.js   opslag via GitHub API (commits, conflicten)
 assets/js/backend-local.js    demo-opslag in de browser
 assets/js/ops.js        alle wijzigingen (één commit per actie)
 assets/js/stats.js      voortgang, prognoses en aggregaties
+assets/js/templates.js  voorbeeldaanpak per soort project (fasen, stappen, uren)
+assets/js/plan.js       rekenwerk: planning maken, herplannen, drukte per persoon
+assets/js/calendar.js   werkdagen en Nederlandse feestdagen
+assets/js/advice.js     de regels achter het advies
 assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
-assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord, meeting.js voor het overleg)
+assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord, meeting.js voor het overleg, wizard.js voor een nieuw project, steps.js voor het stappenplan, advice.js voor adviezen en herplannen, weekcheck.js, weekgrid.js)
 assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
 tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```

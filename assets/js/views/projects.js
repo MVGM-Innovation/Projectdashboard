@@ -90,7 +90,7 @@ const TABLE_HEAD = '<tr><th>Project</th><th>Fase</th><th>Status</th><th class="w
 function contentHtml() {
   const now = new Date();
   const list = filtered();
-  if (!state.db.projects.length) return emptyState('Nog geen projecten', 'Maak je eerste project aan met een urenbudget, deadline en fasering. Daarna kan het team er direct uren op schrijven.', `<button class="btn btn-primary" data-action="project:new">${icon('plus')}Nieuw project</button>`);
+  if (!state.db.projects.length) return emptyState('Nog geen projecten', 'Vertel kort wat je gaat doen. De app maakt de fasen, stappen, datums en uren, en jij past aan wat niet klopt.', `<button class="btn btn-primary" data-action="project:new">${icon('plus')}Nieuw project</button>`);
   if (view.layout === 'board') return boardHtml(list);
   if (!list.length) return emptyState('Geen projecten gevonden', 'Pas je zoekterm of filter aan.');
   if (view.layout === 'cards') return `<section class="pgrid">${list.map((p) => projectCard(p, now)).join('')}</section>`;
@@ -136,7 +136,7 @@ export default {
     },
     'projects:mine': (el) => { view.mine = el.dataset.mine === '1'; rerender(); },
     'projects:print': () => printBoard(filtered(), { subtitle: [view.mine ? 'Alleen mijn projecten' : '', view.q ? `Zoekterm “${esc(view.q)}”` : ''].filter(Boolean).join(' · ') }),
-    'project:new': () => openProjectModal(),
+    
     ...boardActions,
   },
 };
@@ -173,11 +173,11 @@ function milestoneRow(m = {}) {
   </div>`;
 }
 
-export function openProjectModal(project = null, { status = 'actief' } = {}) {
+export function openProjectModal(project = null, { status = 'actief', name = '' } = {}) {
   if (!guardWrite()) return;
   const editing = !!project;
   const p = project || {
-    name: '', code: nextProjectCode(), client: '', description: '', status: PROJECT_STATUS[status] ? status : 'actief', color: nextProjectColor(),
+    name, code: nextProjectCode(), client: '', description: '', status: PROJECT_STATUS[status] ? status : 'actief', color: nextProjectColor(),
     owner: me(), members: [me()], startDate: dateKey(new Date()), endDate: dateKey(addDays(new Date(), 56)), budgetHours: '', phases: [], milestones: [],
   };
   const people = [...state.db.people.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl'));
@@ -261,6 +261,7 @@ export function openProjectModal(project = null, { status = 'actief' } = {}) {
         if (!d.name) return showFormError(form, 'Geef het project een naam.');
         if (d.startDate && d.endDate && d.endDate < d.startDate) return showFormError(form, 'De deadline ligt vóór de startdatum.');
         const phaseList = [...phases.querySelectorAll('[data-phase-row]')].map((r) => ({
+          ...(p.phases || []).find((x) => x.id === r.querySelector('[name=ph_id]').value), // o.a. of de fase al is afgerond
           id: r.querySelector('[name=ph_id]').value,
           name: r.querySelector('[name=ph_name]').value.trim(),
           start: r.querySelector('[name=ph_start]').value,
@@ -270,7 +271,7 @@ export function openProjectModal(project = null, { status = 'actief' } = {}) {
         for (const ph of phaseList) if (ph.start && ph.end && ph.end < ph.start) return showFormError(form, `Fase “${ph.name}”: einde ligt vóór de start.`);
         const msList = [...mss.querySelectorAll('[data-ms-row]')].map((r) => {
           const old = (p.milestones || []).find((m) => m.id === r.querySelector('[name=ms_id]').value);
-          return { id: r.querySelector('[name=ms_id]').value, name: r.querySelector('[name=ms_name]').value.trim(), date: r.querySelector('[name=ms_date]').value, done: !!old?.done, doneAt: old?.doneAt || null };
+          return { ...old, id: r.querySelector('[name=ms_id]').value, name: r.querySelector('[name=ms_name]').value.trim(), date: r.querySelector('[name=ms_date]').value, done: !!old?.done, doneAt: old?.doneAt || null };
         }).filter((x) => x.name);
         const data = {
           name: d.name, code: d.code, client: d.client, description: d.description, status: d.status, color: d.color || nextProjectColor(),
@@ -299,7 +300,7 @@ export function openProjectModal(project = null, { status = 'actief' } = {}) {
       });
       el.querySelector('[data-delete]')?.addEventListener('click', async () => {
         const { confirmDialog } = await import('../ui.js');
-        if (!(await confirmDialog({ title: 'Project verwijderen?', message: `<b>${esc(p.name)}</b> wordt verwijderd. Dit kan alleen omdat er nog geen uren op staan.`, confirmLabel: 'Verwijderen', danger: true }))) return;
+        if (!(await confirmDialog({ title: 'Project verwijderen?', message: `<b>${esc(p.name)}</b> wordt verwijderd${(state.db.tasksByProject.get(p.id) || []).length ? `, samen met de ${(state.db.tasksByProject.get(p.id) || []).length} taken van dit project` : ''}. Dit kan alleen omdat er nog geen uren op staan.`, confirmLabel: 'Verwijderen', danger: true }))) return;
         try { await save(ops.deleteProject(p.id)); toast('Project verwijderd'); api.close(true); location.hash = '#/projecten'; } catch (er) { showFormError(form, er.message); }
       });
     },

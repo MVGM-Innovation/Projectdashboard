@@ -9,7 +9,7 @@ import {
 } from '../util.js';
 import { icon, avatar, healthBadge, statusBadge, toast, emptyState, projectDot } from '../ui.js';
 import { chart, hbars, progress } from '../charts.js';
-import { projectStats, phaseStats, burnup, totalsBy, filterEntries } from '../stats.js';
+import { projectStats, phaseStats, phaseWork, burnup, totalsBy, filterEntries } from '../stats.js';
 import { projectMeetingCard } from './meeting.js';
 import { myTimer } from '../timer.js';
 import { exportEntriesCSV, printReport } from '../export.js';
@@ -21,10 +21,11 @@ import {
   notesTab, noteActions, chatTab, chatActions, mountChat, updateChat, unreadInfo, notesCount, richText,
 } from './collab.js';
 import { projectTasksTab } from './tasks.js';
+import { stepsTab } from './steps.js';
 import { projectTasks } from '../store.js';
 import { setPollFast, projectNotes } from '../store.js';
 
-const view = { tab: 'overzicht', user: '', range: 'alles' };
+const view = { tab: 'plan', user: '', range: 'alles' };
 let lastId = null;
 
 function rangeFrom(range) {
@@ -42,7 +43,7 @@ function kpis(p, s) {
     ${kpi({ label: 'Geschreven', value: fmtHours(s.spent), unit: 'u', sub: s.budget ? `${fmtNum(Math.round(s.budgetPct * 100))}% van ${fmtHours(s.budget)} u budget` : 'geen budget ingesteld' })}
     ${kpi({ label: 'Resterend budget', value: s.budget ? fmtHours(s.budget - s.spent) : '—', unit: s.budget ? 'u' : '', tone: s.budget && s.spent > s.budget ? 'critical' : '', sub: s.budget && s.spent > s.budget ? 'budget overschreden' : 'nog in te plannen' })}
     ${kpi({ label: 'Tempo', value: fmtHours(s.burnPerWeek), unit: 'u/wk', sub: 'gemiddeld, laatste 4 weken' })}
-    ${kpi({ label: 'Nodig per week', value: s.neededPerWeek != null ? fmtHours(s.neededPerWeek) : '—', unit: s.neededPerWeek != null ? 'u/wk' : '', sub: s.weeksLeft != null ? `om budget te halen in ${fmtNum(Math.max(0, s.daysLeft))} dagen` : 'stel een deadline in' })}
+    ${kpi({ label: 'Nodig per week', value: s.neededPerWeek != null ? fmtHours(s.neededPerWeek) : '—', unit: s.neededPerWeek != null ? 'u/wk' : '', sub: s.weeksLeft != null ? `${s.fc ? 'om op tijd klaar te zijn' : 'om budget te halen'} in ${fmtNum(Math.max(0, s.daysLeft))} dagen` : 'stel een deadline in' })}
     ${kpi({ label: 'Prognose klaar', value: s.forecastEnd && p.status !== 'afgerond' ? esc(fmtDateShort(s.forecastEnd)) : '—', tone: slow ? 'warning' : '', sub: s.forecastEnd && s.end && p.status !== 'afgerond' ? (lateFc ? `${fmtNum(daysBetween(s.end, s.forecastEnd))} dagen ná de deadline` : `${fmtNum(daysBetween(s.forecastEnd, s.end))} dagen vóór de deadline`) : 'bij huidig tempo' })}
     ${kpi({ label: 'Deadline', value: s.end ? esc(fmtDateShort(s.end)) : '—', tone: s.daysLeft != null && s.daysLeft < 0 && p.status !== 'afgerond' ? 'critical' : '', sub: s.end ? (s.daysLeft >= 0 ? `nog ${fmtNum(s.daysLeft)} dagen · ${fmtNum(Math.round((s.timePct || 0) * 100))}% verstreken` : `${fmtNum(-s.daysLeft)} dagen geleden`) : '' })}
   </section>`;
@@ -51,6 +52,12 @@ function kpis(p, s) {
 function forecastText(p, s) {
   if (p.status === 'afgerond') return `Afgerond met <b>${fmtHours(s.spent)} u</b>${s.budget ? ` (${fmtNum(Math.round(s.budgetPct * 100))}% van het budget)` : ''}.`;
   if (!s.budget || !s.end) return 'Vul een urenbudget én een deadline in voor een prognose.';
+  if (s.fc) {
+    if (s.fc.early) return `Het project is net begonnen. Vanaf twee weken na de start voorspelt de app wanneer het klaar is. Nu is <b>${Math.round(s.work.pct * 100)}%</b> van het werk af.`;
+    const tempo = s.fc.pace ? `Bij het tempo van de laatste weken (<b>± ${fmtHours(s.fc.pace)} u per week</b>) is het klaar rond <b>${esc(fmtDate(s.forecastEnd))}</b>.` : 'De laatste weken is er geen voortgang geweest, dus er is geen einddatum te voorspellen.';
+    const kosten = s.fc.expectedTotal ? ` Verwacht totaal: <b>± ${fmtHours(s.fc.expectedTotal)} u</b>${s.budget ? ` (budget ${fmtHours(s.budget)} u)` : ''}.` : '';
+    return `<b>${Math.round(s.work.pct * 100)}%</b> van het werk is af. Er is nog ± ${fmtHours(s.fc.workLeft)} u te doen. ${tempo}${kosten}`;
+  }
   if (!s.burnPerWeek) return 'Nog geen uren in de afgelopen weken — er is (nog) geen tempo om een prognose op te baseren.';
   const parts = [`Bij het huidige tempo van <b>${fmtHours(s.burnPerWeek)} u per week</b>`];
   parts.push(s.projectedAtDeadline != null ? `staat het project op de deadline op ongeveer <b>${fmtHours(s.projectedAtDeadline)} u</b> (budget ${fmtHours(s.budget)} u)` : '');
@@ -135,7 +142,7 @@ export default {
   render(id) {
     const p = projectById(id);
     if (!p) return emptyState('Project niet gevonden', 'Het project bestaat niet (meer) of de data wordt nog geladen.', '<a class="btn btn-primary" href="#/projecten">Naar projecten</a>');
-    if (lastId !== id) { view.tab = 'overzicht'; view.user = ''; view.range = 'alles'; lastId = id; }
+    if (lastId !== id) { view.tab = 'plan'; view.user = ''; view.range = 'alles'; lastId = id; }
     const s = projectStats(p);
     const t = myTimer();
     const running = t && t.projectId === p.id;
@@ -144,7 +151,8 @@ export default {
     const unread = unreadInfo(p.id);
     const nNotes = notesCount(p.id);
     const tabs = [
-      ['overzicht', 'Overzicht'],
+      ['plan', 'Stappenplan'],
+      ['overzicht', 'Cijfers'],
       ['uren', `Uren <span class="count">${s.entries.length}</span>`],
       ['taken', `Taken${(() => { const n = projectTasks(p.id).filter((t) => !t.done).length; return n ? ` <span class="count">${n}</span>` : ''; })()}`],
       ['notities', `Notities${nNotes ? ` <span class="count">${nNotes}</span>` : ''}`],
@@ -169,9 +177,8 @@ export default {
           </div>
         </div>
       </section>
-      ${kpis(p, s)}
       <nav class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'active' : ''}" data-action="project:tab" data-tab="${k}">${l}</button>`).join('')}</nav>
-      ${view.tab === 'overzicht' ? overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'taken' ? projectTasksTab(p) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
+      ${view.tab === 'plan' ? stepsTab(p) : view.tab === 'overzicht' ? kpis(p, s) + overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'taken' ? projectTasksTab(p) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
   },
   mount(root, id) {
     setPollFast(view.tab === 'chat' && !!projectById(id));
@@ -234,7 +241,7 @@ export function printProject(p) {
     </table>
     ${p.description ? `<p>${esc(p.description)}</p>` : ''}
     <p class="note">${forecastText(p, s)}</p>
-    ${perPhase.length ? `<h2>Fasering</h2><table class="ptable"><tr><th>Fase</th><th>Periode</th><th class="num">Budget</th><th class="num">Geschreven</th><th class="num">%</th></tr>${perPhase.map(({ ph, st }) => `<tr><td>${esc(ph.name)}</td><td>${st.start ? esc(fmtDateShort(st.start)) : '?'} – ${st.end ? esc(fmtDateShort(st.end)) : '?'}</td><td class="num">${st.budget ? fmtHours(st.budget) : '—'}</td><td class="num">${fmtHours(st.spent)}</td><td class="num">${st.pct != null ? `${fmtNum(Math.round(st.pct * 100))}%` : '—'}</td></tr>`).join('')}</table>` : ''}
+    ${perPhase.length ? `<h2>Fasering</h2><table class="ptable"><tr><th>Fase</th><th>Periode</th><th class="num">Budget</th><th class="num">Geschreven</th><th class="num">%</th><th class="num">Stappen af</th></tr>${perPhase.map(({ ph, st }) => `<tr><td>${esc(ph.name)}</td><td>${st.start ? esc(fmtDateShort(st.start)) : '?'} – ${st.end ? esc(fmtDateShort(st.end)) : '?'}</td><td class="num">${st.budget ? fmtHours(st.budget) : '—'}</td><td class="num">${fmtHours(st.spent)}</td><td class="num">${st.pct != null ? `${fmtNum(Math.round(st.pct * 100))}%` : '—'}</td><td class="num">${(() => { const w = phaseWork(p, ph); return ph.doneAt ? 'fase afgerond' : w.steps.length ? `${w.steps.length - w.open.length} van ${w.steps.length}` : '—'; })()}</td></tr>`).join('')}</table>` : ''}
     ${(p.milestones || []).length ? `<h2>Mijlpalen</h2><table class="ptable"><tr><th>Mijlpaal</th><th>Datum</th><th>Status</th></tr>${p.milestones.map((m) => `<tr><td>${esc(m.name)}</td><td>${m.date ? esc(fmtDate(m.date)) : '—'}</td><td>${m.done ? '✓ behaald' : 'open'}</td></tr>`).join('')}</table>` : ''}
     <div class="pcols">
       <div><h2>Uren per persoon</h2><table class="ptable"><tr><th>Medewerker</th><th class="num">Uren</th></tr>${perPerson.map(([l, v]) => `<tr><td>${esc(personName(l))} <span class="muted">@${esc(l)}</span></td><td class="num">${fmtHours(v)}</td></tr>`).join('')}<tr class="total"><td>Totaal</td><td class="num">${fmtHours(s.spent)}</td></tr></table></div>

@@ -71,15 +71,95 @@ const FIELD_LABELS = {
   phases: 'fasering', milestones: 'mijlpalen', archived: 'archief',
 };
 
-export function createProject(data) {
+/** Nieuw project, eventueel meteen met een stappenplan (taken). Alles in één commit. */
+export function createProject(data, steps = []) {
   const id = uid('p_');
-  const o = op(`📁 Project aangemaakt: ${short(data.name)}`, (t, now, user) => {
+  const ids = steps.map(() => uid('t_'));
+  const o = op(`📁 Project aangemaakt: ${short(data.name)}${steps.length ? ` (met ${steps.length} stappen)` : ''}`, (t, now, user) => {
     const f = t.projects();
     f.projects.push({ id, ...data, createdAt: now.toISOString(), createdBy: user.login, updatedAt: now.toISOString() });
     t.put(DATA_FILES.projects, f);
-    t.event({ type: 'project.create', projectId: id, name: data.name });
+    if (steps.length) {
+      const tf = taskFile(t);
+      steps.forEach((s, i) => tf.tasks.push(newTask({ ...s, projectId: id, order: i }, ids[i], user, now)));
+      t.put(DATA_FILES.tasks, tf);
+    }
+    t.event({ type: 'project.create', projectId: id, name: data.name, ...(steps.length ? { steps: steps.length } : {}) });
   });
   return { ...o, id };
+}
+
+/**
+ * Meerdere aanpassingen aan één project tegelijk (herplannen, stappenplan toevoegen, fase afronden) in één commit.
+ * change = { patch, phases: {id: velden}, milestones: {id: velden}, tasks: {id: velden}, addPhases, addMilestones, addTasks, removeTasks, removePhases, removeMilestones }
+ * Geeft ook `inverse` terug: dezelfde soort wijziging, maar dan om alles weer terug te zetten.
+ */
+export function adjustProject(id, change, { message, event = null, inverseMessage = null } = {}) {
+  const cur = state.db.projectById.get(id);
+  const addTasks = (change.addTasks || []).map((x) => ({ ...x, id: x.id || uid('t_') }));
+  const was = (obj, patch) => Object.fromEntries(Object.keys(patch).map((k) => [k, obj?.[k] === undefined ? null : clone(obj[k])]));
+  const wasAll = (list, patches = {}) => Object.fromEntries(Object.entries(patches).map(([k, v]) => [k, was((list || []).find((x) => x.id === k), v)]));
+  const inverse = {
+    patch: was(cur, change.patch || {}), phases: wasAll(cur?.phases, change.phases), milestones: wasAll(cur?.milestones, change.milestones),
+    tasks: wasAll(state.db.tasks, change.tasks), removeTasks: addTasks.map((x) => x.id),
+    removePhases: (change.addPhases || []).map((x) => x.id), removeMilestones: (change.addMilestones || []).map((x) => x.id),
+  };
+  const o = op(message || `🗓️ Planning aangepast: ${short(pname(id))}`, (t, now, user) => {
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    const from = p.status;
+    Object.assign(p, change.patch || {});
+    if (p.status !== from) delete p.boardOrder;
+    const drop = (list, ids) => (ids?.length ? (list || []).filter((x) => !ids.includes(x.id)) : list || []);
+    p.phases = [...drop(p.phases, change.removePhases), ...(change.addPhases || [])];
+    p.milestones = [...drop(p.milestones, change.removeMilestones), ...(change.addMilestones || [])];
+    for (const [k, v] of Object.entries(change.phases || {})) Object.assign(p.phases.find((x) => x.id === k) || {}, v);
+    for (const [k, v] of Object.entries(change.milestones || {})) Object.assign(p.milestones.find((x) => x.id === k) || {}, v);
+    p.updatedAt = now.toISOString();
+    p.updatedBy = user.login;
+    t.put(DATA_FILES.projects, f);
+    if (Object.keys(change.tasks || {}).length || addTasks.length || change.removeTasks?.length) {
+      const tf = taskFile(t);
+      for (const [k, v] of Object.entries(change.tasks || {})) {
+        const task = tf.tasks.find((x) => x.id === k);
+        if (task) Object.assign(task, v, { updatedAt: now.toISOString(), updatedBy: user.login });
+      }
+      tf.tasks = drop(tf.tasks, change.removeTasks);
+      addTasks.forEach((x, i) => tf.tasks.push(newTask({ order: i, ...x, projectId: id }, x.id, user, now)));
+      t.put(DATA_FILES.tasks, tf);
+    }
+    if (event) t.event({ projectId: id, name: p.name, ...event });
+    if (p.status !== from) t.event({ type: 'project.status', projectId: id, name: p.name, from, to: p.status });
+  });
+  const undo = () => adjustProject(id, inverse, { message: inverseMessage || `↩️ Teruggezet: ${short(pname(id))}` });
+  return { ...o, undo };
+}
+
+/** Weekcheck: hoe loopt het, welke stappen zijn af of schuiven door, en moet het op de agenda? In één commit. */
+export function saveCheckin(id, { mood, note = '', done = [], move = {}, phasesDone = [], agenda = null }) {
+  const aid = uid('a_');
+  return op(`📋 Weekcheck: ${short(pname(id))}`, (t, now, user) => {
+    const f = t.projects();
+    const p = t.findProject(f, id);
+    p.checkins = [...(p.checkins || []), { id: uid('c_'), at: now.toISOString(), by: user.login, mood, note }].slice(-26);
+    for (const ph of p.phases || []) if (phasesDone.includes(ph.id)) { ph.doneAt = now.toISOString(); ph.doneBy = user.login; }
+    for (const m of p.milestones || []) if (phasesDone.includes(m.phaseId) && !m.done) { m.done = true; m.doneAt = now.toISOString(); }
+    t.put(DATA_FILES.projects, f);
+    if (done.length || Object.keys(move).length) {
+      const tf = taskFile(t);
+      for (const task of tf.tasks) {
+        if (done.includes(task.id) && !task.done) Object.assign(task, { done: true, doneAt: now.toISOString(), doneBy: user.login, updatedAt: now.toISOString() });
+        else if (move[task.id]) Object.assign(task, { due: move[task.id], updatedAt: now.toISOString(), updatedBy: user.login });
+      }
+      t.put(DATA_FILES.tasks, tf);
+    }
+    if (agenda) {
+      const ag = t.get(DATA_FILES.agenda, { schema: 1, items: [] });
+      ag.items.push({ id: aid, title: agenda.title, detail: agenda.detail || '', projectId: id, createdBy: user.login, createdAt: now.toISOString(), meetingId: null, handledAt: null });
+      t.put(DATA_FILES.agenda, ag);
+    }
+    t.event({ type: 'project.checkin', projectId: id, name: p.name, mood, description: note, steps: done.length });
+  });
 }
 
 export function updateProject(id, patch) {
@@ -139,6 +219,7 @@ export function setArchived(id, archived) {
 
 export function deleteProject(id) {
   return op(`🗑️ Project verwijderd: ${short(pname(id))}`, (t) => {
+    const tf = taskFile(t);
     const f = t.projects();
     const p = t.findProject(f, id);
     for (const [path, ef] of Object.entries(state.files)) {
@@ -148,6 +229,7 @@ export function deleteProject(id) {
     }
     f.projects = f.projects.filter((x) => x.id !== id);
     t.put(DATA_FILES.projects, f);
+    if (tf.tasks.some((x) => x.projectId === id)) { tf.tasks = tf.tasks.filter((x) => x.projectId !== id); t.put(DATA_FILES.tasks, tf); }
     t.event({ type: 'project.delete', projectId: id, name: p.name });
   });
 }
@@ -219,6 +301,20 @@ export function addEntry(entryData) {
     const full = { ...entry, user: user.login, createdAt: now.toISOString() };
     t.addEntryTo(full);
     t.event({ type: 'entry.add', projectId: full.projectId, entryId: full.id, minutes: full.minutes, description: full.description, source: 'handmatig' });
+  });
+}
+
+/** Meerdere registraties in één keer (weekstaat invullen). */
+export function addEntries(list) {
+  const rows = list.map((e) => ({ id: uid('e_'), source: 'handmatig', ...e }));
+  const total = rows.reduce((a, e) => a + e.minutes, 0);
+  const n = new Set(rows.map((e) => e.projectId)).size;
+  return op(`⏱️ Weekstaat: ${fmtDuration(total)} op ${n} ${n === 1 ? 'project' : 'projecten'}`, (t, now, user) => {
+    for (const r of rows) {
+      const full = { ...r, user: user.login, createdAt: now.toISOString() };
+      t.addEntryTo(full);
+      t.event({ type: 'entry.add', projectId: full.projectId, entryId: full.id, minutes: full.minutes, description: full.description, source: 'handmatig' });
+    }
   });
 }
 
@@ -362,16 +458,23 @@ const findTask = (f, id) => {
 // Alleen taken die anderen raken komen in de activiteit (niet elke persoonlijke to-do)
 const taskIsShared = (task, user) => !!task.projectId || (task.assignee && task.assignee !== user.login);
 
+function newTask(data, id, user, now) {
+  return {
+    id, title: data.title, notes: data.notes || '', projectId: data.projectId || null, assignee: data.assignee || user.login,
+    due: data.due || null, priority: data.priority || 'normaal', done: false, doneAt: null, doneBy: null,
+    createdBy: user.login, createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    ...(data.phaseId ? { phaseId: data.phaseId } : {}),
+    ...(+data.estimate > 0 ? { estimate: +data.estimate } : {}),
+    ...(data.order != null ? { order: data.order } : {}),
+    ...(data.meetingId ? { meetingId: data.meetingId, meetingRef: data.meetingRef || null } : {}),
+  };
+}
+
 export function createTask(data) {
   const id = uid('t_');
   const o = op(`☑️ Taak: ${short(data.title, 70)}${data.assignee && data.assignee !== state.user?.login ? ` → @${data.assignee}` : ''}`, (t, now, user) => {
     const f = taskFile(t);
-    const task = {
-      id, title: data.title, notes: data.notes || '', projectId: data.projectId || null, assignee: data.assignee || user.login,
-      due: data.due || null, priority: data.priority || 'normaal', done: false, doneAt: null, doneBy: null,
-      createdBy: user.login, createdAt: now.toISOString(), updatedAt: now.toISOString(),
-      ...(data.meetingId ? { meetingId: data.meetingId, meetingRef: data.meetingRef || null } : {}),
-    };
+    const task = newTask(data, id, user, now);
     f.tasks.push(task);
     t.put(DATA_FILES.tasks, f);
     if (taskIsShared(task, user)) t.event({ type: 'task.create', projectId: task.projectId, taskId: id, title: task.title, assignee: task.assignee });
@@ -430,6 +533,14 @@ export function renameMember(login, name) {
   return op(`👤 Naam bijgewerkt: ${login}`, (t) => {
     const f = t.get(DATA_FILES.team, { schema: 1, members: {} });
     f.members[login] = { ...(f.members[login] || {}), name };
+    t.put(DATA_FILES.team, f);
+  });
+}
+
+export function setMemberHours(login, hours) {
+  return op(`👤 Uren per week bijgewerkt: ${login}`, (t) => {
+    const f = t.get(DATA_FILES.team, { schema: 1, members: {} });
+    f.members[login] = { ...(f.members[login] || { name: personName(login) }), weekHours: hours };
     t.put(DATA_FILES.team, f);
   });
 }

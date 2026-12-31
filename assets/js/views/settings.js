@@ -69,7 +69,11 @@ export default {
         <form class="card form" data-on-submit="settings:save">
           ${cardHead('Team & registratie')}
           <label class="field"><span>Teamnaam</span><input type="text" name="teamName" maxlength="80" value="${esc(s.teamName || '')}"><small class="hint">Staat in de zijbalk en op rapportages.</small></label>
-          <label class="field"><span>Uren per week (doel per persoon)</span><input type="number" name="weekHours" min="0" max="60" step="1" value="${esc(s.weekHours ?? '')}"><small class="hint">Gebruikt voor de voortgangsbalk bij ‘Mijn uren deze week’.</small></label>
+          <label class="field"><span>Uren per week (doel per persoon)</span><input type="number" name="weekHours" min="0" max="60" step="1" value="${esc(s.weekHours ?? '')}"><small class="hint">Voor de voortgangsbalk op het dashboard en voor de drukte per persoon. Werkt iemand meer of minder? Pas dat hieronder bij Teamleden aan.</small></label>
+          <div class="grid-2">
+            <label class="field"><span>Deel van de week voor projecten (%)</span><input type="number" name="projectShare" min="10" max="100" step="5" value="${esc(s.projectShare ?? 80)}"><small class="hint">De rest gaat naar mail, overleg en verlof.</small></label>
+            <label class="field"><span>Speling in een nieuwe planning (%)</span><input type="number" name="reserve" min="0" max="50" step="5" value="${esc(s.reserve ?? 15)}"><small class="hint">Extra uren en dagen voor tegenvallers.</small></label>
+          </div>
           <label class="field"><span>Soorten werk (één per regel)</span><textarea name="workTypes" rows="8">${esc((s.workTypes || []).join('\n'))}</textarea><small class="hint">Keuzelijst bij het registreren; handig voor rapportages per soort werk.</small></label>
           <div class="row"><button class="btn btn-primary" type="submit">${icon('check')}Opslaan</button></div>
         </form>
@@ -99,12 +103,13 @@ export default {
       </section>
 
       <section class="card">
-        ${cardHead('Teamleden', '', 'Iedereen die met een GitHub-account in de planner werkt. Een naam aanpassen? Klik op het potlood.')}
+        ${cardHead('Teamleden', '', 'Iedereen die met een GitHub-account in de planner werkt. Een naam aanpassen? Klik op het potlood. Uren per week alleen invullen als iemand afwijkt van de standaard.')}
         <div class="table-wrap"><table class="table">
-          <tr><th>Naam</th><th>GitHub</th><th class="num">Uren totaal</th><th>Laatste registratie</th><th></th></tr>
+          <tr><th>Naam</th><th>GitHub</th><th>Uren per week</th><th class="num">Uren totaal</th><th>Laatste registratie</th><th></th></tr>
           ${people.map((p) => `<tr>
             <td><span class="person">${avatar(p.login, { size: 28 })}<span>${esc(p.name)}</span></span></td>
             <td>${isDemo() ? `@${esc(p.login)}` : `<a href="https://github.com/${esc(p.login)}" target="_blank" rel="noopener">@${esc(p.login)}</a>`}</td>
+            <td><input type="number" class="w-num" min="0" max="60" step="1" data-on-change="settings:member-hours" data-login="${esc(p.login)}" value="${esc(state.db.team[p.login]?.weekHours ?? '')}" placeholder="${esc(s.weekHours ?? 32)}" aria-label="Uren per week van ${esc(p.name)}"></td>
             <td class="num">${fmtHours(hoursBy.get(p.login) || 0)}</td>
             <td>${lastBy.get(p.login) ? esc(timeAgo(lastBy.get(p.login))) : '—'}</td>
             <td class="actions"><button class="icon-btn" data-action="settings:rename" data-login="${esc(p.login)}" title="Naam aanpassen">${icon('edit')}</button></td>
@@ -141,7 +146,7 @@ export default {
       const workTypes = form.elements.workTypes.value.split('\n').map((x) => x.trim()).filter(Boolean);
       await busy(btn, async () => {
         try {
-          await save(ops.saveSettings({ teamName: form.elements.teamName.value.trim(), weekHours: form.elements.weekHours.value === '' ? null : +form.elements.weekHours.value, workTypes: [...new Set(workTypes)] }));
+          await save(ops.saveSettings({ teamName: form.elements.teamName.value.trim(), weekHours: form.elements.weekHours.value === '' ? null : +form.elements.weekHours.value, projectShare: form.elements.projectShare.value === '' ? 80 : Math.min(100, Math.max(10, +form.elements.projectShare.value)), reserve: form.elements.reserve.value === '' ? 15 : Math.min(50, Math.max(0, +form.elements.reserve.value)), workTypes: [...new Set(workTypes)] }));
           toast('Instellingen opgeslagen', 'success');
         } catch (e) { toast(e.message, 'error'); }
       });
@@ -153,6 +158,11 @@ export default {
       const name = prompt(`Weergavenaam voor @${login}:`, personName(login));
       if (name == null || !name.trim()) return;
       try { await save(ops.renameMember(login, name.trim())); toast('Naam bijgewerkt', 'success'); } catch (e) { toast(e.message, 'error'); }
+    },
+    'settings:member-hours': async (el) => {
+      if (!guardWrite()) return;
+      const hours = el.value === '' ? null : Math.min(60, Math.max(0, +el.value));
+      try { await save(ops.setMemberHours(el.dataset.login, hours)); toast('Uren per week bijgewerkt', 'success', { timeout: 2000 }); } catch (e) { toast(e.message, 'error'); }
     },
     'settings:backup': () => exportBackup(),
     'security:remember': (el) => {

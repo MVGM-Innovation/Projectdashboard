@@ -18,6 +18,7 @@ import { chart, hbars, progress } from '../charts.js';
 import {
   projectStats, phaseStats, burnup, HEALTH, filterEntries, totalsBy, plannedPerWeek,
 } from '../stats.js';
+import { statusLine, lastCheckin, MOODS } from '../advice.js';
 import { guardWrite } from './diagnose.js';
 import { taskRow, quickAdd, sortTasks, matchProject, dueInfo } from './tasks.js';
 import { richText } from './collab.js';
@@ -442,9 +443,10 @@ function stageProject(m, st, next) {
         <section class="kpis kpis-4">
           ${kpi({ label: 'Geschreven', value: fmtHours(s.spent), unit: s.budget ? `/ ${fmtHours(s.budget)} u` : 'u', sub: s.budget ? `${Math.round((s.budgetPct || 0) * 100)}% van het budget${s.timePct != null ? ` · ${Math.round(s.timePct * 100)}% van de tijd` : ''}` : 'geen budget', icon: 'clock', tone: s.healthInfo.tone === 'critical' ? 'critical' : '' })}
           ${kpi({ label: 'Sinds vorig overleg', value: `+${fmtHours(sinceMin)}`, unit: 'u', sub: sinceUsers.length ? avatarRow(sinceUsers, 20, 6) : 'niemand heeft uren geschreven', icon: 'activity' })}
-          ${kpi({ label: 'Budget op rond', value: fc, sub: s.end ? `deadline ${esc(fmtDateShort(s.end))}` : 'geen deadline', icon: 'calendar', tone: fcTone })}
+          ${kpi({ label: s.fc ? 'Klaar rond' : 'Budget op rond', value: fc, sub: s.end ? `deadline ${esc(fmtDateShort(s.end))}` : 'geen deadline', icon: 'calendar', tone: fcTone })}
           ${kpi({ label: 'Open taken', value: String(open.length), sub: lateTasks ? `<span class="text-critical">${lateTasks} te laat</span>` : 'niets te laat', icon: 'tasks', tone: lateTasks ? 'warning' : '' })}
         </section>
+        ${(() => { const line = statusLine(p, s); const c = lastCheckin(p); return `<section class="sl-box tone-${line.tone}"><b>${esc(line.title)}</b><span>${esc(line.text)}</span>${c ? `<span class="muted small">Weekcheck ${esc(personName(c.by))}, ${esc(fmtDateShort(c.at))}: <b>${esc(MOODS[c.mood]?.label || '')}</b>${c.note ? `. ${esc(c.note)}` : ''}</span>` : ''}</section>`; })()}
         ${points.length ? `<section class="callout">${icon('chat')}<div><b>Aangedragen voor dit overleg</b><ul>${points.map((a) => `<li>${esc(a.title)} <span class="muted">— ${esc(personName(a.createdBy))}</span> <a href="${stepHref(m.id, `a:${a.id}`)}" data-action="meeting:goto" data-meeting="${esc(m.id)}" data-step="a:${esc(a.id)}">Naar dit punt</a></li>`).join('')}</ul></div></section>` : ''}
         ${lastNotes || lastDecs.length ? `<details class="card last-time"${lastDecs.length || lastNotes ? ' open' : ''}><summary>${icon('note')}<b>Vorige keer besproken</b><span class="muted small">${esc(fmtDateShort(prev.date))}</span></summary>
           ${lastNotes ? `<div class="rich">${richText(lastNotes)}</div>` : ''}

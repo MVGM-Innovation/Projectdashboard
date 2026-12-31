@@ -62,6 +62,7 @@ function ticks(max, n = 4) {
   const step = niceMax(max / n);
   const out = [];
   for (let v = 0; v <= max + 1e-9; v += step) out.push(v);
+  if (out[out.length - 1] < max - 1e-9) out.push(out[out.length - 1] + step); // hoogste waarde past altijd binnen de as
   return { ticks: out, max: out[out.length - 1] };
 }
 

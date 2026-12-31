@@ -111,7 +111,7 @@ export const myUrgentCount = () => myOpenTasks().filter((t) => t.due && t.due <=
 /* =========================================================
    Weergave
    ========================================================= */
-export function taskRow(t, { showProject = true, showAssignee = true } = {}) {
+export function taskRow(t, { showProject = true, showAssignee = true, showMine = false, showEstimate = false } = {}) {
   const p = t.projectId ? projectById(t.projectId) : null;
   const di = !t.done ? dueInfo(t.due) : null;
   const fromOther = t.assignee === me() && t.createdBy !== me();
@@ -124,8 +124,9 @@ export function taskRow(t, { showProject = true, showAssignee = true } = {}) {
         ${di ? `<span class="tchip due ${di.tone}">${icon('calendar')}${esc(di.label)}</span>` : ''}
         ${t.done && t.doneAt ? `<span class="tchip">${icon('check')}Afgerond ${esc(timeAgo(t.doneAt))}${t.doneBy && t.doneBy !== t.assignee ? ` door ${esc(personName(t.doneBy))}` : ''}</span>` : ''}
         ${showProject && p ? `<a class="tchip proj" href="#/project/${esc(p.id)}">${projectDot(p.color)}${esc(p.name)}</a>` : ''}
-        ${showAssignee && t.assignee !== me() ? `<span class="tchip who">${avatar(t.assignee, { size: 16 })}${esc(personName(t.assignee))}</span>` : ''}
-        ${fromOther ? `<span class="tchip from">van ${esc(personName(t.createdBy))}</span>` : ''}
+        ${showAssignee && (showMine || t.assignee !== me()) ? `<span class="tchip who">${avatar(t.assignee, { size: 16 })}${esc(t.assignee === me() ? 'Jij' : personName(t.assignee))}</span>` : ''}
+        ${showEstimate && !t.done && +t.estimate > 0 ? `<span class="tchip" title="Geschatte tijd">${icon('clock')}± ${esc(String(t.estimate).replace('.', ','))} u</span>` : ''}
+        ${fromOther && !showEstimate ? `<span class="tchip from">van ${esc(personName(t.createdBy))}</span>` : ''}
         ${t.notes ? `<span class="tchip" title="Heeft een toelichting">${icon('note')}</span>` : ''}
       </div>
     </div>
@@ -144,9 +145,9 @@ export function taskGroups(tasks, opts = {}) {
 }
 
 let qtSeq = 0;
-export function quickAdd({ projectId = '', placeholder = '', meetingId = '', meetingRef = '', button = 'Toevoegen' } = {}) {
+export function quickAdd({ projectId = '', phaseId = '', placeholder = '', meetingId = '', meetingRef = '', button = 'Toevoegen' } = {}) {
   const key = `qt${++qtSeq}`;
-  return `<form class="quick-task" data-on-submit="task:quick" data-project="${esc(projectId || '')}" data-qt="${key}"${meetingId ? ` data-meeting="${esc(meetingId)}" data-meeting-ref="${esc(meetingRef)}"` : ''}>
+  return `<form class="quick-task" data-on-submit="task:quick" data-project="${esc(projectId || '')}"${phaseId ? ` data-phase="${esc(phaseId)}"` : ''} data-qt="${key}"${meetingId ? ` data-meeting="${esc(meetingId)}" data-meeting-ref="${esc(meetingRef)}"` : ''}>
     <span class="qt-icon">${icon('plus')}</span>
     <input type="text" name="q" autocomplete="off" maxlength="300" placeholder="${esc(placeholder || 'Nieuwe taak… bijv. “Offerte nalopen vrijdag #project @collega !”')}" data-on-input="task:preview" data-soft-focus aria-label="Nieuwe taak">
     <button class="btn btn-primary btn-sm" type="submit">${esc(button)}</button>
@@ -189,6 +190,10 @@ export function openTaskModal(task = null, defaults = {}) {
         <label class="field"><span>Project</span><select name="projectId"><option value="">— Geen project —</option>${projs.map((p) => `<option value="${esc(p.id)}"${p.id === t.projectId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
         <label class="field"><span>Voor wie</span><select name="assignee">${people.map((x) => `<option value="${esc(x.login)}"${x.login === t.assignee ? ' selected' : ''}>${esc(x.name)}${x.login === me() ? ' (ik)' : ''}</option>`).join('')}</select></label>
       </div>
+      <div class="grid-2" data-phase-fields>
+        <label class="field"><span>Fase</span><select name="phaseId"></select></label>
+        <label class="field"><span>Geschatte uren</span><input type="number" name="estimate" min="0" step="0.5" value="${esc(t.estimate ?? '')}" placeholder="bijv. 4"></label>
+      </div>
       <div class="grid-2">
         <label class="field"><span>Deadline</span><input type="date" name="due" value="${esc(t.due || '')}">
           <span class="quick-dates">${quickDates.map(([l, v]) => `<button type="button" class="btn btn-ghost btn-sm" data-qd="${v}">${l}</button>`).join('')}</span></label>
@@ -202,13 +207,20 @@ export function openTaskModal(task = null, defaults = {}) {
     onMount: (el, api) => {
       const form = el.querySelector('#task-form');
       const touched = new Set();
+      const syncPhases = (selected) => {
+        const phases = projectById(form.elements.projectId.value)?.phases || [];
+        form.querySelector('[data-phase-fields]').hidden = !phases.length;
+        form.elements.phaseId.innerHTML = `<option value="">— Geen fase —</option>${phases.map((ph) => `<option value="${esc(ph.id)}"${ph.id === selected ? ' selected' : ''}>${esc(ph.name)}</option>`).join('')}`;
+      };
+      syncPhases(t.phaseId);
+      form.elements.projectId.addEventListener('change', () => syncPhases(form.elements.phaseId.value));
       ['projectId', 'assignee', 'due', 'prio'].forEach((n) => form.elements[n].addEventListener('change', () => touched.add(n)));
       el.querySelectorAll('[data-qd]').forEach((b) => b.addEventListener('click', () => { form.elements.due.value = b.dataset.qd; touched.add('due'); }));
       const prev = form.querySelector('[data-modal-preview]');
       if (!editing) {
         form.elements.title.addEventListener('input', () => {
           const pq = parseQuick(form.elements.title.value);
-          if (pq.projectId && !touched.has('projectId')) form.elements.projectId.value = pq.projectId;
+          if (pq.projectId && !touched.has('projectId') && form.elements.projectId.value !== pq.projectId) { form.elements.projectId.value = pq.projectId; syncPhases(form.elements.phaseId.value); }
           if (pq.assignee && !touched.has('assignee')) form.elements.assignee.value = pq.assignee;
           if (pq.due && !touched.has('due')) form.elements.due.value = pq.due;
           if (pq.priority && !touched.has('prio')) form.elements.prio.checked = true;
@@ -219,7 +231,7 @@ export function openTaskModal(task = null, defaults = {}) {
         let title = form.elements.title.value.trim();
         if (!editing) { const pq = parseQuick(title); if (pq.title) title = pq.title; }
         if (!title) { form.elements.title.focus(); form.elements.title.classList.add('invalid'); return; }
-        const data = { title, notes: form.elements.notes.value.trim(), projectId: form.elements.projectId.value || null, assignee: form.elements.assignee.value || me(), due: form.elements.due.value || null, priority: form.elements.prio.checked ? 'hoog' : 'normaal' };
+        const data = { title, notes: form.elements.notes.value.trim(), projectId: form.elements.projectId.value || null, assignee: form.elements.assignee.value || me(), due: form.elements.due.value || null, priority: form.elements.prio.checked ? 'hoog' : 'normaal', phaseId: form.elements.phaseId.value || null, estimate: +form.elements.estimate.value > 0 ? +form.elements.estimate.value : null };
         await busy(el.querySelector('[data-save]'), async () => {
           try {
             if (editing) { await save(ops.updateTask(task.id, data)); toast('Taak bijgewerkt', 'success', { timeout: 2000 }); } else {
@@ -340,6 +352,8 @@ export default {
         { label: 'Deadline', value: (t) => t.due || '' },
         { label: 'Prioriteit', value: (t) => t.priority || 'normaal' },
         { label: 'Project', value: (t) => projectById(t.projectId)?.name || '' },
+        { label: 'Fase', value: (t) => projectById(t.projectId)?.phases?.find((ph) => ph.id === t.phaseId)?.name || '' },
+        { label: 'Geschatte uren', value: (t) => (t.estimate ? String(t.estimate).replace('.', ',') : '') },
         { label: 'Voor', value: (t) => personName(t.assignee) },
         { label: 'Aangemaakt door', value: (t) => personName(t.createdBy) },
         { label: 'Aangemaakt op', value: (t) => (t.createdAt || '').slice(0, 10) },
@@ -394,6 +408,12 @@ export const taskActions = {
     const pq = parseQuick(raw);
     const title = pq.title || raw;
     const data = { title, projectId: pq.projectId || form.dataset.project || null, assignee: pq.assignee || me(), due: pq.due, priority: pq.priority || 'normaal' };
+    if (form.dataset.phase && data.projectId === form.dataset.project) {
+      data.phaseId = form.dataset.phase;
+      // Geen datum getypt? Dan het einde van de fase, zodat de stap niet uit beeld raakt.
+      const ph = projectById(data.projectId)?.phases?.find((x) => x.id === data.phaseId);
+      if (!data.due && ph?.end) data.due = ph.end >= dateKey(new Date()) ? ph.end : dateKey(new Date());
+    }
     if (form.dataset.meeting) Object.assign(data, { meetingId: form.dataset.meeting, meetingRef: form.dataset.meetingRef || null });
     const key = form.dataset.qt;
     const btn = form.querySelector('button[type=submit]');
@@ -426,7 +446,12 @@ export function checkNewTasks() {
   const fresh = state.db.tasks.filter((t) => !knownTasks.has(keyOf(t)));
   for (const t of state.db.tasks) knownTasks.add(keyOf(t));
   const forMe = fresh.filter((t) => !t.done && t.assignee === me() && (t.updatedBy || t.createdBy) !== me());
-  for (const t of forMe.slice(-3)) {
+  if (forMe.length > 3) { // bijvoorbeeld een nieuw stappenplan: één melding in plaats van een hele stapel
+    const names = [...new Set(forMe.map((t) => projectById(t.projectId)?.name).filter(Boolean))];
+    toast(`☑️ Je hebt ${forMe.length} nieuwe taken${names.length === 1 ? ` in ${names[0]}` : ''}`, 'info', { timeout: 8000, action: { label: 'Bekijken', run: () => { location.hash = '#/taken'; } } });
+    return;
+  }
+  for (const t of forMe) {
     const by = personName(t.updatedBy || t.createdBy);
     toast(`☑️ ${by} gaf je een taak: ${t.title}${t.due ? ` (${dueInfo(t.due).label.toLowerCase()})` : ''}`, 'info', { timeout: 8000, action: { label: 'Bekijken', run: () => { location.hash = '#/taken'; } } });
   }

@@ -107,7 +107,11 @@ export function activityText(ev) {
     case 'entry.add': return `logde <b>${esc(fmtDuration(ev.minutes))}</b> op ${plink}`;
     case 'entry.edit': return `paste een registratie aan op ${plink}${ev.prevMinutes != null && ev.prevMinutes !== ev.minutes ? ` <span class="muted">(${esc(fmtDuration(ev.prevMinutes))} → ${esc(fmtDuration(ev.minutes))})</span>` : ''}`;
     case 'entry.delete': return `verwijderde <b>${esc(fmtDuration(ev.minutes))}</b> van ${plink}`;
-    case 'project.create': return `maakte project ${plink} aan`;
+    case 'project.create': return `maakte project ${plink} aan${ev.steps ? ` <span class="muted">(met ${esc(plural(ev.steps, 'stap', 'stappen'))})</span>` : ''}`;
+    case 'project.plan': return `maakte een stappenplan voor ${plink} <span class="muted">(${esc(plural(ev.steps || 0, 'stap', 'stappen'))})</span>`;
+    case 'project.replan': return `werkte de planning van ${plink} bij${ev.to && ev.from !== ev.to ? ` <span class="muted">(einddatum ${ev.from ? `${esc(fmtDateShort(ev.from))} → ` : ''}${esc(fmtDateShort(ev.to))})</span>` : ''}`;
+    case 'project.checkin': return `deed de weekcheck van ${plink}: <b>${esc({ goed: 'loopt goed', letop: 'let op', vast: 'loopt vast' }[ev.mood] || '')}</b>${ev.steps ? ` <span class="muted">(${esc(plural(ev.steps, 'stap', 'stappen'))} afgevinkt)</span>` : ''}`;
+    case 'milestone.phase': return `rondde fase <b>${esc(ev.phase || '')}</b> af in ${plink}`;
     case 'project.update': return `wijzigde ${esc((ev.fields || []).join(', ') || 'gegevens')} van ${plink}`;
     case 'project.status': return `zette ${plink} van <i>${esc(statusLabel(ev.from))}</i> op <b>${esc(statusLabel(ev.to))}</b>`;
     case 'project.archive': return `archiveerde ${plink}`;

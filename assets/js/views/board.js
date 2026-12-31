@@ -344,7 +344,12 @@ export const boardActions = {
     rerender();
     document.querySelector(`.kcol[data-status="${k}"] [data-action="board:collapse"]`)?.focus({ preventScroll: true });
   },
-  'board:add': async (el) => { const { openProjectModal } = await import('./projects.js'); openProjectModal(null, { status: el.dataset.status }); },
+  'board:add': async (el) => {
+    const { status } = el.dataset;
+    if (['actief', 'gepland'].includes(status)) { const { openWizard } = await import('./wizard.js'); openWizard(null, { status }); return; }
+    const { openProjectModal } = await import('./projects.js');
+    openProjectModal(null, { status });
+  },
 };
 
 /* ---------- Afdrukken: statusoverzicht per kolom ---------- */

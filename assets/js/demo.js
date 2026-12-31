@@ -1,6 +1,7 @@
 // Genereert realistische (fictieve) voorbeelddata voor de demomodus.
 
 import { uid, addDays, dateKey, startOfDay, monthKey, fmtDuration, isoWeek } from './util.js';
+import { phaseKind } from './templates.js';
 
 function rng(seed) {
   return () => {
@@ -26,7 +27,7 @@ export function generateDemo(now, me) {
   const people = [me, ...TEAM];
   const L = { me: me.login, lisa: 'lisa-bakker', tom: 'tom-visser', noor: 'noor-elamrani', daan: 'daan-smit' };
 
-  const ph = (name, s, e, h, desc) => ({ id: uid('ph_'), name, start: d(s), end: d(e), budgetHours: h, descriptions: desc });
+  const ph = (name, s, e, h, desc, done = null) => ({ id: uid('ph_'), name, kind: phaseKind(name), start: d(s), end: d(e), budgetHours: h, descriptions: desc, ...(done != null ? { doneAt: addDays(today, done).toISOString() } : {}) });
   const ms = (name, n, done) => ({ id: uid('m_'), name, date: d(n), done: !!done, doneAt: done ? addDays(today, n).toISOString() : null });
 
   const defs = [
@@ -35,8 +36,8 @@ export function generateDemo(now, me) {
       description: 'Vervanging van het huidige huurdersportaal: storingen melden, documenten inzien en betalingen in één omgeving.',
       startDate: d(-70), endDate: d(50), budgetHours: 420, owner: L.lisa, members: [L.me, L.lisa, L.tom, L.noor],
       phases: [
-        ph('Discovery', -70, -50, 75, ['Interviews met huurders gepland en uitgewerkt', 'Huidige klantreis in kaart gebracht', 'Requirements-workshop met beheer']),
-        ph('Ontwerp', -49, -28, 80, ['Wireframes storingsflow', 'Ontwerp dashboard huurder', 'Feedback huisstijl verwerkt', 'Klikbaar prototype bijgewerkt']),
+        ph('Discovery', -70, -50, 75, ['Interviews met huurders gepland en uitgewerkt', 'Huidige klantreis in kaart gebracht', 'Requirements-workshop met beheer'], -50),
+        ph('Ontwerp', -49, -28, 80, ['Wireframes storingsflow', 'Ontwerp dashboard huurder', 'Feedback huisstijl verwerkt', 'Klikbaar prototype bijgewerkt'], -28),
         ph('Bouw', -27, 30, 200, ['Koppeling met ERP voor contractgegevens', 'Storingsformulier met foto-upload', 'Inlog via e-mail magic link', 'Betaalmodule integreren', 'Code review en refactoring', 'Notificaties per e-mail']),
         ph('Test & livegang', 31, 50, 65, ['Testscenario’s opgesteld']),
       ],
@@ -48,8 +49,8 @@ export function generateDemo(now, me) {
       description: 'Dashboard met energielabels, verbruik en CO₂-uitstoot per portefeuille voor de GRESB-rapportage.',
       startDate: d(-45), endDate: d(20), budgetHours: 160, owner: L.noor, members: [L.noor, L.daan, L.me],
       phases: [
-        ph('Data-inventarisatie', -45, -32, 45, ['Bronnen energiedata geïnventariseerd', 'Afspraken met energieleveranciers over export']),
-        ph('Datamodel', -31, -14, 60, ['Datamodel verbruik per object', 'Koppeling EP-online energielabels', 'Opschonen meterdata']),
+        ph('Data-inventarisatie', -45, -32, 45, ['Bronnen energiedata geïnventariseerd', 'Afspraken met energieleveranciers over export'], -31),
+        ph('Datamodel', -31, -14, 60, ['Datamodel verbruik per object', 'Koppeling EP-online energielabels', 'Opschonen meterdata'], -13),
         ph('Dashboard', -13, 12, 45, ['Visualisaties CO₂ per m²', 'Filters per fonds en regio', 'Review met asset managers']),
         ph('Oplevering', 13, 20, 10, []),
       ],
@@ -255,8 +256,40 @@ _Let op:_ meterdata van 4 objecten ontbreekt nog over Q3.` },
     task('Verdeelsleutels complex 6 t/m 10', { project: p3, assignee: L.daan, by: L.tom, due: 6, created: -5 }),
     task('ERP-koppeling op test zetten', { project: p1, assignee: L.tom, by: L.lisa, done: -2, created: -12 }),
   ];
+  // Stappenplan voor twee projecten: [titel, fase (index), uren, wie, datum, afgerond op]
+  const steps = (p, list) => list.forEach(([title, pi, estimate, assignee, due, done], order) => tasks.push({
+    ...task(title, { project: p, assignee, by: p.owner, due, done: done ?? null, created: -14 }), phaseId: p.phases[pi].id, estimate, order,
+  }));
+  steps(p1, [
+    ['Testomgeving, toegang en accounts regelen', 2, 12, L.tom, -22, -22],
+    ['Storingsformulier met foto als eerste versie bouwen', 2, 55, L.tom, -9, -10],
+    ['Tussenstand laten zien aan de opdrachtgever', 2, 6, L.lisa, -7, -7],
+    ['Koppeling met ERP aansluiten', 2, 37, L.tom, -2, -2],
+    ['Betaalmodule bouwen', 2, 45, L.me, 11],
+    ['Documenten inzien bouwen', 2, 30, L.noor, 22],
+    ['Feedback op de tussenstand verwerken', 2, 15, L.tom, 29],
+    ['Testlijst maken: wat moet er allemaal werken?', 3, 6, L.noor, 32],
+    ['Pilot met 3 tot 5 echte gebruikers', 3, 24, L.me, 39],
+    ['Laatste fouten oplossen', 3, 20, L.tom, 45],
+    ['Livegang plannen en aankondigen', 3, 5, L.lisa, 46],
+    ['Live zetten en vragen opvangen', 3, 10, L.lisa, 50],
+  ]);
+  steps(p2, [
+    ['Visualisaties CO₂ per m² bouwen', 2, 16, L.noor, -5, -5],
+    ['Filters per fonds en regio', 2, 10, L.daan, -2, -3],
+    ['Review met asset managers', 2, 7, L.noor, 1],
+    ['Feedback verwerken', 2, 12, L.daan, 8],
+    ['Cijfers laten narekenen door een collega', 3, 6, L.me, 15],
+    ['Dashboard opleveren en uitleg geven', 3, 4, L.noor, 20],
+  ]);
+  p1.checkins = [
+    { id: uid('c_'), at: at(-14, 9, 5), by: L.lisa, mood: 'goed', note: '' },
+    { id: uid('c_'), at: at(-7, 9, 12), by: L.lisa, mood: 'letop', note: 'De sandbox van de betaalprovider is er nog niet.' },
+  ];
+  p2.checkins = [{ id: uid('c_'), at: at(-3, 14, 40), by: L.noor, mood: 'letop', note: 'Meterdata van twee complexen kost extra tijd.' }];
+
   for (const t of tasks) {
-    if (t.projectId || t.assignee !== t.createdBy) events.push({ id: uid('ev_'), ts: t.createdAt, user: t.createdBy, type: 'task.create', projectId: t.projectId, taskId: t.id, title: t.title, assignee: t.assignee });
+    if (!t.phaseId && (t.projectId || t.assignee !== t.createdBy)) events.push({ id: uid('ev_'), ts: t.createdAt, user: t.createdBy, type: 'task.create', projectId: t.projectId, taskId: t.id, title: t.title, assignee: t.assignee });
     if (t.done && t.projectId) events.push({ id: uid('ev_'), ts: t.doneAt, user: t.doneBy, type: 'task.done', projectId: t.projectId, taskId: t.id, title: t.title });
   }
 

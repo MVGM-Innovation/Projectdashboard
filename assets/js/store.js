@@ -40,6 +40,8 @@ export const DEFAULT_SETTINGS = {
   teamName: 'Ons team',
   workTypes: ['Ontwikkeling', 'Analyse', 'Ontwerp', 'Overleg', 'Testen', 'Documentatie', 'Projectmanagement', 'Support'],
   weekHours: 32,
+  projectShare: 80, // % van de week dat iemand echt aan projecten kan werken
+  reserve: 15, // % speling op uren en tijd bij een nieuwe planning
 };
 
 export const DATA_FILES = {

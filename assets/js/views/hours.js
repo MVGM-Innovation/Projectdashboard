@@ -7,6 +7,7 @@ import {
 import { icon } from '../ui.js';
 import { filterEntries } from '../stats.js';
 import { exportEntriesCSV, printReport } from '../export.js';
+import { openWeekGrid } from './weekgrid.js';
 import { timerCard, timerCardActions, entriesTable, cardHead } from './components.js';
 
 const view = { weekOffset: 0, user: null };
@@ -48,7 +49,7 @@ export default {
             <label class="inline-field">${icon('users')}<select data-on-change="hours:user" aria-label="Medewerker">${people.map((p) => `<option value="${esc(p.login)}"${p.login === user ? ' selected' : ''}>${esc(p.name)}${p.login === me() ? ' (ik)' : ''}</option>`).join('')}</select></label>
             <button class="btn btn-ghost btn-sm" data-action="hours:csv">${icon('download')}CSV</button>
             <button class="btn btn-ghost btn-sm" data-action="hours:print">${icon('printer')}Weekstaat</button>
-            ${isMe ? `<button class="btn btn-primary btn-sm" data-action="entry:new">${icon('plus')}Uren toevoegen</button>` : ''}
+            ${isMe ? `<button class="btn btn-ghost btn-sm" data-action="entry:new">${icon('plus')}Uren toevoegen</button>${ws <= new Date() ? `<button class="btn btn-primary btn-sm" data-action="hours:grid">${icon('table')}Week invullen</button>` : ''}` : ''}
           </div>
         </div>
         <div class="week-strip">
@@ -73,6 +74,7 @@ export default {
   actions: {
     ...timerCardActions,
     'hours:week': (el) => { const d = +el.dataset.delta; view.weekOffset = d === 0 ? 0 : view.weekOffset + d; rerender(); },
+    'hours:grid': () => openWeekGrid(weekData().ws),
     'hours:user': (el) => { view.user = el.value; rerender(); },
     'hours:csv': () => { const { user, ws, entries } = weekData(); exportEntriesCSV(entries, `uren-${user}-week${isoWeek(ws)}`); },
     'hours:print': () => {

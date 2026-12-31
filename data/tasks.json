@@ -63,6 +63,21 @@
    "createdAt": "2026-12-31T10:36:39.334Z",
    "updatedAt": "2026-12-31T10:37:26.983Z",
    "updatedBy": "qpmvgm"
+  },
+  {
+   "id": "t_mybfkw3mqgx9bk",
+   "title": "Branding maken en bedenken",
+   "notes": "",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "assignee": "qpmvgm",
+   "due": null,
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:38:26.854Z",
+   "updatedAt": "2026-12-31T10:38:26.854Z"
   }
  ]
 }

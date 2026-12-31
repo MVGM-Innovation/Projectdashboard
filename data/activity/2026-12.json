@@ -841,6 +841,16 @@
    "taskId": "t_mybfil3mjficet",
    "title": "Toegang via Sogeti regelen",
    "assignee": "qpmvgm"
+  },
+  {
+   "id": "ev_mybfkwfar8ynyk",
+   "ts": "2026-12-31T10:38:26.854Z",
+   "user": "qpmvgm",
+   "type": "task.create",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "taskId": "t_mybfkw3mqgx9bk",
+   "title": "Branding maken en bedenken",
+   "assignee": "qpmvgm"
   }
  ]
 }

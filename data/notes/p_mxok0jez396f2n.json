@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "notes": [
+  {
+   "id": "n_mybfds5yszuj31",
+   "title": "Klachten werking.",
+   "body": "Klachten komen op elke manier binnen en worden daarna in het formulier verwerkt. Door deze handeling gaat de automatisering lopen en wordt de lijst aangevuld. De bot in teams doet het niet **hier moet naar gekeken worden**. Later moeten we ook gaan bepalen of dat we de klachten in het dashboard willen verwerken, zodat deze op vve niveau staan en dat de account manager en regio manager dit kan bijhouden vanuit dit dashboard.",
+   "pinned": false,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:32:55.218Z",
+   "updatedBy": "qpmvgm",
+   "updatedAt": "2026-12-31T10:32:55.218Z"
+  }
+ ]
+}

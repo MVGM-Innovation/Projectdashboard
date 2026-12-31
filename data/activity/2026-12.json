@@ -831,6 +831,16 @@
    "taskId": "t_mybfglx176q6b2",
    "title": "Inzichtelijk maken waar we staan",
    "assignee": "qpmvgm"
+  },
+  {
+   "id": "ev_mybfilgmmarcdr",
+   "ts": "2026-12-31T10:36:39.334Z",
+   "user": "qpmvgm",
+   "type": "task.create",
+   "projectId": "p_mxokced5td94vi",
+   "taskId": "t_mybfil3mjficet",
+   "title": "Toegang via Sogeti regelen",
+   "assignee": "qpmvgm"
   }
  ]
 }

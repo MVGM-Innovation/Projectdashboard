@@ -47,6 +47,21 @@
    "createdAt": "2026-12-31T10:35:07.047Z",
    "updatedAt": "2026-12-31T10:35:52.888Z",
    "updatedBy": "qpmvgm"
+  },
+  {
+   "id": "t_mybfil3mjficet",
+   "title": "Toegang via Sogeti regelen",
+   "notes": "",
+   "projectId": "p_mxokced5td94vi",
+   "assignee": "qpmvgm",
+   "due": null,
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:36:39.334Z",
+   "updatedAt": "2026-12-31T10:36:39.334Z"
   }
  ]
 }

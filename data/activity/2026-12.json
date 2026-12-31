@@ -871,6 +871,17 @@
    "name": "Operations Dashboard",
    "from": "actief",
    "to": "onhold"
+  },
+  {
+   "id": "ev_mybfnyjejuutny",
+   "ts": "2026-12-31T10:40:49.562Z",
+   "user": "qpmvgm",
+   "type": "project.update",
+   "projectId": "p_mxoinm1xyzyz3r",
+   "name": "VvE Manager",
+   "fields": [
+    "fasering"
+   ]
   }
  ]
 }

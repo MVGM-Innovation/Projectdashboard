@@ -29,7 +29,14 @@
      "id": "ph_mxoipzs33p4epy",
      "name": "Functioneel Ontwerp",
      "start": "2026-11-01",
-     "end": "2027-01-01",
+     "end": "2027-01-29",
+     "budgetHours": null
+    },
+    {
+     "id": "ph_mybfn6y9bvc45r",
+     "name": "Branding",
+     "start": "2027-01-30",
+     "end": "",
      "budgetHours": null
     }
    ],
@@ -37,7 +44,7 @@
    "archived": false,
    "createdAt": "2026-12-15T09:45:50.654Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-16T11:39:20.507Z",
+   "updatedAt": "2026-12-31T10:40:49.562Z",
    "updatedBy": "qpmvgm"
   },
   {

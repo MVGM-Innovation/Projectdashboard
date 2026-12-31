@@ -91,10 +91,11 @@ export function createProject(data, steps = []) {
 
 /**
  * Meerdere aanpassingen aan één project tegelijk (herplannen, stappenplan toevoegen, fase afronden) in één commit.
- * change = { patch, phases: {id: velden}, milestones: {id: velden}, tasks: {id: velden}, addPhases, addMilestones, addTasks, removeTasks, removePhases, removeMilestones }
+ * change = { patch, phases: {id: velden}, milestones: {id: velden}, tasks: {id: velden}, addPhases, addMilestones, addTasks, removeTasks, restoreTasks, removePhases, removeMilestones }
+ * decision = { meetingId, ref, text }: legt het in dezelfde commit vast als besluit van dat overleg.
  * Geeft ook `inverse` terug: dezelfde soort wijziging, maar dan om alles weer terug te zetten.
  */
-export function adjustProject(id, change, { message, event = null, inverseMessage = null } = {}) {
+export function adjustProject(id, change, { message, event = null, inverseMessage = null, decision = null } = {}) {
   const cur = state.db.projectById.get(id);
   const addTasks = (change.addTasks || []).map((x) => ({ ...x, id: x.id || uid('t_') }));
   const was = (obj, patch) => Object.fromEntries(Object.keys(patch).map((k) => [k, obj?.[k] === undefined ? null : clone(obj[k])]));
@@ -103,7 +104,9 @@ export function adjustProject(id, change, { message, event = null, inverseMessag
     patch: was(cur, change.patch || {}), phases: wasAll(cur?.phases, change.phases), milestones: wasAll(cur?.milestones, change.milestones),
     tasks: wasAll(state.db.tasks, change.tasks), removeTasks: addTasks.map((x) => x.id),
     removePhases: (change.addPhases || []).map((x) => x.id), removeMilestones: (change.addMilestones || []).map((x) => x.id),
+    restoreTasks: state.db.tasks.filter((x) => change.removeTasks?.includes(x.id)).map(clone),
   };
+  const did = decision ? uid('d_') : null;
   const o = op(message || `🗓️ Planning aangepast: ${short(pname(id))}`, (t, now, user) => {
     const f = t.projects();
     const p = t.findProject(f, id);
@@ -118,20 +121,60 @@ export function adjustProject(id, change, { message, event = null, inverseMessag
     p.updatedAt = now.toISOString();
     p.updatedBy = user.login;
     t.put(DATA_FILES.projects, f);
-    if (Object.keys(change.tasks || {}).length || addTasks.length || change.removeTasks?.length) {
+    if (Object.keys(change.tasks || {}).length || addTasks.length || change.removeTasks?.length || change.restoreTasks?.length) {
       const tf = taskFile(t);
       for (const [k, v] of Object.entries(change.tasks || {})) {
         const task = tf.tasks.find((x) => x.id === k);
         if (task) Object.assign(task, v, { updatedAt: now.toISOString(), updatedBy: user.login });
       }
       tf.tasks = drop(tf.tasks, change.removeTasks);
+      for (const x of change.restoreTasks || []) if (!tf.tasks.some((y) => y.id === x.id)) tf.tasks.push(clone(x));
       addTasks.forEach((x, i) => tf.tasks.push(newTask({ order: i, ...x, projectId: id }, x.id, user, now)));
       t.put(DATA_FILES.tasks, tf);
     }
+    if (decision) recordDecision(t, { ...decision, id: did, projectId: id }, now, user);
+    if (change.dropDecision) dropDecision(t, change.dropDecision);
     if (event) t.event({ projectId: id, name: p.name, ...event });
     if (p.status !== from) t.event({ type: 'project.status', projectId: id, name: p.name, from, to: p.status });
   });
+  if (decision) inverse.dropDecision = { meetingId: decision.meetingId, id: did };
   const undo = () => adjustProject(id, inverse, { message: inverseMessage || `↩️ Teruggezet: ${short(pname(id))}` });
+  return { ...o, undo };
+}
+
+function recordDecision(t, { meetingId, ref = null, text, id, projectId = null }, now, user) {
+  const f = meetingFile(t, meetingId);
+  f.meeting.decisions = [...(f.meeting.decisions || []), { id, text, ref, projectId, by: user.login, at: now.toISOString() }];
+  t.put(meetingPath(meetingId), f);
+  t.event({ type: 'meeting.decision', meetingId, projectId, decisionId: id, title: f.meeting.title, text });
+}
+function dropDecision(t, { meetingId, id }) {
+  const f = meetingFile(t, meetingId);
+  f.meeting.decisions = (f.meeting.decisions || []).filter((d) => d.id !== id);
+  t.put(meetingPath(meetingId), f);
+}
+
+/** Taken uit verschillende projecten tegelijk aanpassen (werk herverdelen), eventueel met een besluit erbij. */
+export function adjustTasks(tasks, { message, decision = null } = {}) {
+  const before = Object.fromEntries(Object.entries(tasks).map(([id, patch]) => {
+    const cur = state.db.tasks.find((x) => x.id === id);
+    return [id, Object.fromEntries(Object.keys(patch).map((k) => [k, cur?.[k] ?? null]))];
+  }));
+  const did = decision ? uid('d_') : null;
+  const build = (patches, msg, extra) => op(msg, (t, now, user) => {
+    const f = taskFile(t);
+    for (const [id, patch] of Object.entries(patches)) {
+      const task = f.tasks.find((x) => x.id === id);
+      if (!task) continue;
+      const other = patch.assignee && patch.assignee !== task.assignee;
+      Object.assign(task, patch, { updatedAt: now.toISOString(), updatedBy: user.login });
+      if (other) t.event({ type: 'task.assign', projectId: task.projectId, taskId: id, title: task.title, assignee: task.assignee });
+    }
+    t.put(DATA_FILES.tasks, f);
+    extra?.(t, now, user);
+  });
+  const o = build(tasks, message || '🔀 Werk herverdeeld', decision ? (t, now, user) => recordDecision(t, { ...decision, id: did }, now, user) : null);
+  const undo = () => build(before, '↩️ Werkverdeling teruggezet', decision ? (t) => dropDecision(t, { meetingId: decision.meetingId, id: did }) : null);
   return { ...o, undo };
 }
 
@@ -466,6 +509,7 @@ function newTask(data, id, user, now) {
     ...(data.phaseId ? { phaseId: data.phaseId } : {}),
     ...(+data.estimate > 0 ? { estimate: +data.estimate } : {}),
     ...(data.order != null ? { order: data.order } : {}),
+    ...(data.lead ? { lead: true } : {}), // hoort bij de projectleider: niet voorstellen om over te dragen
     ...(data.meetingId ? { meetingId: data.meetingId, meetingRef: data.meetingRef || null } : {}),
   };
 }

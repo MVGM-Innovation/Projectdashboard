@@ -5,7 +5,7 @@ import { state, projectTasks } from './store.js';
 import { projectStats, phaseSteps, phaseWork, phaseStats, stepHours } from './stats.js';
 import { guessTemplate, phaseGuide, phaseKind } from './templates.js';
 import {
-  addWorkdays, fridayOnOrAfter, nextWorkday, workdaysBetween, isWorkday,
+  addWorkdays, fridayOnOrAfter, nextWorkday, workdaysBetween,
 } from './calendar.js';
 import {
   addDays, clamp, dateKey, parseDateKey, startOfDay, startOfWeek, sum, uid,
@@ -48,14 +48,14 @@ export function distribute(total, weights, { step = 1, min = step } = {}) {
    ========================================================= */
 
 /**
- * hours = uren totaal inclusief speling · weekly = uren per week die het team hieraan werkt
+ * hours = uren totaal inclusief speling · net = uren zonder speling (standaard: hours min het speling-percentage) · weekly = uren per week die het team hieraan werkt
  * Per fase komt er één dag bij voor akkoord en overdracht.
  */
-export function calcSchedule({ hours, weekly, start, deadline = null, weights }) {
+export function calcSchedule({ hours, weekly, start, deadline = null, weights, net: given = null }) {
   const { reserve } = planSettings();
   const n = Math.max(1, weights.length);
   const from = nextWorkday(start);
-  const net = Math.max(1, hours * (1 - reserve));
+  const net = Math.max(1, given ? Math.min(given, hours) : hours * (1 - reserve)); // given: de verwachting uit de budgetmodule
   const daysFor = (netHours, perWeek) => Math.max(n, Math.ceil((netHours / Math.max(0.5, perWeek)) * 5)) + n;
   const need = daysFor(net, weekly);
   const wantBuffer = Math.ceil(need * reserve);
@@ -79,10 +79,11 @@ export function calcSchedule({ hours, weekly, start, deadline = null, weights })
       const workable = avail - n - Math.ceil((avail * reserve) / (1 + reserve));
       if (workable > 0) {
         const perWeek = Math.ceil((net / workable) * 5);
-        const smaller = Math.floor(((workable / 5) * weekly) / (1 - reserve));
+        const netShare = net / Math.max(1, hours);
+        const smaller = Math.floor(((workable / 5) * weekly) / netShare);
         // Alleen voorstellen wat ook echt past (bij heel weinig dagen helpt harder werken niet)
         if (daysFor(net, perWeek) <= avail) options.weekly = perWeek;
-        if (smaller > 0 && daysFor(smaller * (1 - reserve), weekly) <= avail) options.hours = smaller;
+        if (smaller > 0 && daysFor(smaller * netShare, weekly) <= avail) options.hours = smaller;
       }
     }
   }
@@ -127,14 +128,35 @@ export function assignSteps(steps, { owner, members }) {
    Leren van eerdere projecten
    ========================================================= */
 
-/** Verhouding werkelijk/begroot van afgeronde projecten. Pas bruikbaar vanaf drie projecten. */
-export function trackRecord() {
-  const ratios = state.db.projects.filter((p) => p.status === 'afgerond').map((p) => projectStats(p)).filter((s) => s.budget > 0 && s.spent > 0.2 * s.budget)
-    .map((s) => s.spent / s.budget).sort((a, b) => a - b);
-  if (ratios.length < 3) return null;
-  const mid = Math.floor(ratios.length / 2);
-  const median = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
-  return { n: ratios.length, factor: clamp(median, 0.6, 2) };
+/**
+ * Eigen ervaring: hoeveel uren kostten afgeronde fasen in werkelijkheid, vergeleken met wat begroot was?
+ * Per soort fase (voorbereiden, bouwen, testen…) en in totaal. Weinig gegevens tellen licht mee:
+ * vier fasen tellen voor de helft, twaalf voor driekwart. Zo stuurt één uitschieter niet meteen alles bij.
+ */
+const EXPERIENCE_WEIGHT = 4;
+export function experience() {
+  const samples = [];
+  for (const p of state.db.projects) {
+    const phases = p.phases || [];
+    phases.forEach((ph, i) => {
+      if (!ph.doneAt && p.status !== 'afgerond') return;
+      const st = phaseStats(p, ph);
+      if (!(st.budget > 0) || st.spent < st.budget * 0.2) return; // geen (bijna) geen uren geschreven: zegt niets
+      samples.push({ kind: ph.kind || phaseKind(ph.name, i, phases.length), spent: st.spent, budget: st.budget, project: p.id });
+    });
+  }
+  const shrink = (list, towards) => {
+    if (!list.length) return towards;
+    const ratio = clamp(sum(list, (x) => x.spent) / sum(list, (x) => x.budget), 0.5, 2.5);
+    return (list.length * ratio + EXPERIENCE_WEIGHT * towards) / (list.length + EXPERIENCE_WEIGHT);
+  };
+  const overall = shrink(samples, 1);
+  const byKind = new Map();
+  for (const k of new Set(samples.map((x) => x.kind))) byKind.set(k, shrink(samples.filter((x) => x.kind === k), overall));
+  return {
+    n: samples.length, projects: new Set(samples.map((x) => x.project)).size, overall,
+    factor: (kind) => byKind.get(kind) ?? overall,
+  };
 }
 
 /** Een bestaand project als voorbeeld gebruiken, met de uren die het écht kostte. */
@@ -165,43 +187,18 @@ export function templateFromProject(src) {
    ========================================================= */
 const liveProject = (p) => !p.archived && ['actief', 'gepland'].includes(p.status);
 
-/** Verdeelt minuten gelijk over de werkdagen van een periode en telt ze op per week. */
-function addLoad(row, minutes, from, to, weekStarts) {
-  const days = [];
-  for (let d = startOfDay(from); d <= to; d = addDays(d, 1)) if (isWorkday(d)) days.push(d);
-  if (!days.length) days.push(nextWorkday(from));
-  const per = minutes / days.length;
-  for (const d of days) {
-    const i = Math.floor((startOfWeek(d) - weekStarts[0]) / (7 * 86400000) + 0.01);
-    if (i >= 0 && i < row.length) row[i] += per;
-  }
-}
-
 /**
- * Per persoon per week: gepland werk en beschikbare tijd (minuten).
+ * Al het geplande werk als losse blokken: wie, welk project, hoeveel minuten, van wanneer tot wanneer.
  * Stappen tellen voor wie ze doet. Fasen zonder stappen worden gelijk verdeeld over het projectteam.
  */
-export function workload({ from = new Date(), weeks = 8, exclude = null } = {}) {
+export function plannedWork({ from = new Date(), exclude = null } = {}) {
   const today = startOfDay(from);
-  const w0 = startOfWeek(today);
-  const weekStarts = Array.from({ length: weeks }, (_, i) => addDays(w0, i * 7));
-  const load = new Map();
-  const items = new Map();
-  const row = (login) => { if (!load.has(login)) load.set(login, new Array(weeks).fill(0)); return load.get(login); };
-  const put = (login, p, minutes, a, b) => {
-    if (!login || !(minutes > 0)) return;
-    const before = row(login).slice();
-    addLoad(row(login), minutes, a, b, weekStarts);
-    if (!items.has(login)) items.set(login, new Map());
-    const per = items.get(login);
-    if (!per.has(p.id)) per.set(p.id, new Array(weeks).fill(0));
-    row(login).forEach((v, i) => { per.get(p.id)[i] += v - before[i]; });
-  };
+  const out = [];
+  const put = (login, p, minutes, a, b, task = null) => { if (login && minutes > 0) out.push({ login, projectId: p.id, task, minutes, from: a, to: b }); };
   for (const p of state.db.projects) {
     if (!liveProject(p) || p.id === exclude) continue;
     const members = [...new Set([...(p.members || []), p.owner].filter(Boolean))];
-    const phases = (p.phases || []).filter((ph) => !ph.doneAt);
-    for (const ph of phases) {
+    for (const ph of (p.phases || []).filter((x) => !x.doneAt)) {
       const s = ph.start ? parseDateKey(ph.start) : today;
       const a = s > today ? s : today;
       const e = ph.end ? parseDateKey(ph.end) : addDays(a, 28);
@@ -213,7 +210,7 @@ export function workload({ from = new Date(), weeks = 8, exclude = null } = {}) 
         for (const t of sorted) {
           const due = t.due ? parseDateKey(t.due) : b;
           const to = due >= cursor ? due : cursor;
-          put(t.assignee, p, stepHours(t, steps) * 60, cursor, to);
+          put(t.assignee, p, stepHours(t, steps) * 60, cursor, to, t);
           if (due > cursor) cursor = nextWorkday(due);
         }
       } else {
@@ -228,6 +225,37 @@ export function workload({ from = new Date(), weeks = 8, exclude = null } = {}) 
       const b = st.end >= a ? st.end : addWorkdays(a, 4);
       for (const m of members) put(m, p, st.remaining / members.length, a, b);
     }
+  }
+  return out;
+}
+
+/** Hoeveel minuten van een werkblok vallen tussen twee datums (gelijk verdeeld over de werkdagen)? */
+export function minutesWithin(w, a, b) {
+  const all = workdaysBetween(w.from, w.to);
+  if (!all) { const d = nextWorkday(w.from); return d >= startOfDay(a) && d <= b ? w.minutes : 0; }
+  const s = w.from > a ? w.from : a;
+  const e = w.to < b ? w.to : b;
+  return s > e ? 0 : (w.minutes * workdaysBetween(s, e)) / all;
+}
+
+/** Per persoon per week: gepland werk en beschikbare tijd (minuten). */
+export function workload({ from = new Date(), weeks = 8, exclude = null, work = null } = {}) {
+  const today = startOfDay(from);
+  const w0 = startOfWeek(today);
+  const weekStarts = Array.from({ length: weeks }, (_, i) => addDays(w0, i * 7));
+  const load = new Map();
+  const items = new Map();
+  const last = addDays(weekStarts[weeks - 1], 6);
+  for (const w of work || plannedWork({ from, exclude })) {
+    if (!load.has(w.login)) { load.set(w.login, new Array(weeks).fill(0)); items.set(w.login, new Map()); }
+    if (w.from > last) continue;
+    const row = load.get(w.login);
+    const per = items.get(w.login);
+    if (!per.has(w.projectId)) per.set(w.projectId, new Array(weeks).fill(0));
+    weekStarts.forEach((ws, i) => {
+      const m = minutesWithin(w, ws, addDays(ws, 6));
+      if (m) { row[i] += m; per.get(w.projectId)[i] += m; }
+    });
   }
   // Beschikbaar: alleen de werkdagen die nog komen (feestdagen en verstreken dagen tellen niet mee)
   const workdays = weekStarts.map((w) => { const a = w > today ? w : today; return workdaysBetween(a, addDays(w, 6)); });

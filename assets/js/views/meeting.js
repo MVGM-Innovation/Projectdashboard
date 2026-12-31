@@ -16,10 +16,15 @@ import {
 } from '../ui.js';
 import { chart, hbars, progress } from '../charts.js';
 import {
-  projectStats, phaseStats, burnup, HEALTH, filterEntries, totalsBy, plannedPerWeek,
+  projectStats, phaseStats, burnup, HEALTH, filterEntries, totalsBy,
 } from '../stats.js';
 import { statusLine, lastCheckin, MOODS } from '../advice.js';
+import { roundPriorities } from '../scenarios.js';
+import { workload } from '../plan.js';
 import { guardWrite } from './diagnose.js';
+import {
+  scenarioCard, nextUpCard, rebalanceCard, ideaLine, prioritiesCard, undecidedCard,
+} from './solutions.js';
 import { taskRow, quickAdd, sortTasks, matchProject, dueInfo } from './tasks.js';
 import { richText } from './collab.js';
 import { activityList, kpi, cardHead } from './components.js';
@@ -31,8 +36,8 @@ import { printReport, download } from '../export.js';
 export const SECTIONS = {
   terugblik: { label: 'Actiepunten vorige keer', icon: 'tasks', minutes: 5, help: 'Wat hebben we vorige keer afgesproken, en is het gedaan?' },
   cijfers: { label: 'Sinds vorig overleg', icon: 'report', minutes: 5, help: 'Uren, voortgang en wat er gebeurd is sinds het vorige overleg.' },
-  projecten: { label: 'Projectenronde', icon: 'folder', minutes: 30, help: 'Per project: status, voortgang, knelpunten en afspraken. Projecten die aandacht nodig hebben eerst.' },
-  vooruit: { label: 'Vooruitblik', icon: 'calendar', minutes: 5, help: 'Deadlines en mijlpalen van de komende vier weken, de werklast, en ideeën die op een besluit wachten.' },
+  projecten: { label: 'Projectenronde', icon: 'folder', minutes: 30, help: 'Per project: hoe het loopt, wat er kan gebeuren (doorgerekend) en wat jullie afspreken.' },
+  vooruit: { label: 'Vooruitblik', icon: 'calendar', minutes: 5, help: 'Deadlines en mijlpalen van de komende vier weken, of het werk past, en ideeën die op een besluit wachten.' },
   agendapunten: { label: 'Agendapunten & rondvraag', icon: 'chat', minutes: 10, help: 'Punten die het team deze week heeft aangedragen, plus de rondvraag.' },
   afsluiting: { label: 'Afronden', icon: 'check', minutes: 5, help: 'Besluiten en actiepunten nalopen. Daarna maakt de app de notulen.' },
 };
@@ -106,7 +111,7 @@ function makeSnapshot(since, now = new Date()) {
     const s = projectStats(p, now);
     out[p.id] = {
       name: p.name, status: p.status, health: s.health, spent: Math.round(s.spent), budget: s.budget || 0,
-      budgetPct: s.budgetPct, timePct: s.timePct, end: s.end ? dateKey(s.end) : null, forecastEnd: s.forecastEnd ? dateKey(s.forecastEnd) : null,
+      budgetPct: s.budgetPct, timePct: s.timePct, end: s.end ? dateKey(s.end) : null, forecastEnd: s.forecastEnd ? dateKey(s.forecastEnd) : null, work: s.work.known ? s.work.pct : null,
       openTasks: projectTasks(p.id).filter((t) => !t.done).length, sinceMinutes: bySince.get(p.id) || 0,
     };
   }
@@ -237,13 +242,17 @@ setInterval(() => {
     el.classList.toggle('over', sec && used > sec.minutes * 60000);
   });
   if (cur.key.startsWith('p:')) {
-    const per = perProjectMs(m);
+    const per = perProjectMs(m, cur.key.slice(2));
     document.querySelectorAll('[data-step-budget]').forEach((el) => el.classList.toggle('over', (log[cur.key] || 0) > per));
   }
 }, 1000);
-function perProjectMs(m) {
-  const n = Math.max(1, (m.projectIds || []).filter((id) => projectById(id)).length);
-  return ((sectionOf(m, 'projecten')?.minutes || 30) * 60000) / n;
+/** Richttijd per project: dringende projecten krijgen meer tijd (zelfde verdeling als bij "Sinds vorig overleg"). */
+let shareCache = { key: '', at: 0, map: new Map() };
+function perProjectMs(m, pid) {
+  const minutes = sectionOf(m, 'projecten')?.minutes || 30;
+  const key = `${m.id}|${minutes}|${(m.projectIds || []).join()}`;
+  if (shareCache.key !== key || Date.now() - shareCache.at > 60000) shareCache = { key, at: Date.now(), map: new Map(roundPriorities(m.projectIds || [], minutes).map((r) => [r.p.id, r.minutes])) };
+  return (shareCache.map.get(pid) || minutes / Math.max(1, (m.projectIds || []).length)) * 60000;
 }
 
 /* =========================================================
@@ -381,6 +390,7 @@ function stageCijfers(m, next) {
           ${kpi({ label: 'Mijlpalen behaald', value: String(milestones), icon: 'flag' })}
           ${kpi({ label: 'Aandacht nodig', value: String(attention), sub: `van ${active.length} actieve projecten`, icon: 'alert', tone: attention ? 'warning' : '' })}
         </section>
+        ${sectionOf(m, 'projecten') ? prioritiesCard(m, sectionOf(m, 'projecten').minutes || 30, (pid) => stepHref(m.id, `p:${pid}`)) : ''}
         <section class="grid grid-2col">
           <div class="card">${cardHead('Uren per project')}${hbars(perProj)}</div>
           <div class="card">${cardHead('Uren per persoon')}${hbars(perUser)}</div>
@@ -431,7 +441,7 @@ function stageProject(m, st, next) {
   const statusSeg = `<div class="seg small status-seg" role="group" aria-label="Status">${BOARD_COLUMNS.map((k) => `<button class="${p.status === k ? 'active' : ''}" data-action="meeting:status" data-project="${esc(p.id)}" data-status="${k}" aria-pressed="${p.status === k}"${state.readOnly ? ' disabled' : ''}>${esc(statusLabel(k))}</button>`).join('')}</div>`;
   return `<header class="stage-head pstage-head" style="--c:${esc(p.color)}">
       <div>
-        <span class="eyebrow">${icon('folder')}Projectenronde · ${esc(String(st.n))} van ${esc(String(st.total))}<span class="step-clock" data-step-budget title="Tijd bij dit project (richttijd ${Math.round(perProjectMs(m) / 60000)} min)">${icon('clock')}<span data-step-time="${esc(st.key)}">${fmtMS(timeLog(m.id)[st.key] || 0)}</span></span></span>
+        <span class="eyebrow">${icon('folder')}Projectenronde · ${esc(String(st.n))} van ${esc(String(st.total))}<span class="step-clock" data-step-budget title="Tijd bij dit project (richttijd ${Math.round(perProjectMs(m, p.id) / 60000)} min)">${icon('clock')}<span data-step-time="${esc(st.key)}">${fmtMS(timeLog(m.id)[st.key] || 0)}</span> / ${Math.round(perProjectMs(m, p.id) / 60000)}′</span></span>
         <h2>${projectDot(p.color)}<a href="#/project/${esc(p.id)}">${esc(p.name)}</a>${p.code ? ` <small class="code">${esc(p.code)}</small>` : ''}</h2>
         <p class="muted">${p.client ? `${esc(p.client)} · ` : ''}Projectleider ${esc(personName(p.owner))}${(p.members || []).length ? ` · ${avatarRow(p.members, 22, 6)}` : ''}</p>
       </div>
@@ -440,14 +450,16 @@ function stageProject(m, st, next) {
     ${changeChips(prevSnap, p, s)}
     <div class="stage-grid">
       <div class="stage-main">
+        ${(() => { const line = statusLine(p, s); const c = lastCheckin(p); return `<section class="sl-box tone-${line.tone}"><b>${esc(line.title)}</b><span>${esc(line.text)}</span>${c ? `<span class="muted small">Weekcheck ${esc(personName(c.by))}, ${esc(fmtDateShort(c.at))}: <b>${esc(MOODS[c.mood]?.label || '')}</b>${c.note ? `. ${esc(c.note)}` : ''}</span>` : ''}</section>`; })()}
         <section class="kpis kpis-4">
           ${kpi({ label: 'Geschreven', value: fmtHours(s.spent), unit: s.budget ? `/ ${fmtHours(s.budget)} u` : 'u', sub: s.budget ? `${Math.round((s.budgetPct || 0) * 100)}% van het budget${s.timePct != null ? ` · ${Math.round(s.timePct * 100)}% van de tijd` : ''}` : 'geen budget', icon: 'clock', tone: s.healthInfo.tone === 'critical' ? 'critical' : '' })}
           ${kpi({ label: 'Sinds vorig overleg', value: `+${fmtHours(sinceMin)}`, unit: 'u', sub: sinceUsers.length ? avatarRow(sinceUsers, 20, 6) : 'niemand heeft uren geschreven', icon: 'activity' })}
           ${kpi({ label: s.fc ? 'Klaar rond' : 'Budget op rond', value: fc, sub: s.end ? `deadline ${esc(fmtDateShort(s.end))}` : 'geen deadline', icon: 'calendar', tone: fcTone })}
           ${kpi({ label: 'Open taken', value: String(open.length), sub: lateTasks ? `<span class="text-critical">${lateTasks} te laat</span>` : 'niets te laat', icon: 'tasks', tone: lateTasks ? 'warning' : '' })}
         </section>
-        ${(() => { const line = statusLine(p, s); const c = lastCheckin(p); return `<section class="sl-box tone-${line.tone}"><b>${esc(line.title)}</b><span>${esc(line.text)}</span>${c ? `<span class="muted small">Weekcheck ${esc(personName(c.by))}, ${esc(fmtDateShort(c.at))}: <b>${esc(MOODS[c.mood]?.label || '')}</b>${c.note ? `. ${esc(c.note)}` : ''}</span>` : ''}</section>`; })()}
         ${points.length ? `<section class="callout">${icon('chat')}<div><b>Aangedragen voor dit overleg</b><ul>${points.map((a) => `<li>${esc(a.title)} <span class="muted">— ${esc(personName(a.createdBy))}</span> <a href="${stepHref(m.id, `a:${a.id}`)}" data-action="meeting:goto" data-meeting="${esc(m.id)}" data-step="a:${esc(a.id)}">Naar dit punt</a></li>`).join('')}</ul></div></section>` : ''}
+        ${scenarioCard(m, p, st.key)}
+        ${nextUpCard(p, nextMeetingDate(addDays(now, 1)))}
         ${lastNotes || lastDecs.length ? `<details class="card last-time"${lastDecs.length || lastNotes ? ' open' : ''}><summary>${icon('note')}<b>Vorige keer besproken</b><span class="muted small">${esc(fmtDateShort(prev.date))}</span></summary>
           ${lastNotes ? `<div class="rich">${richText(lastNotes)}</div>` : ''}
           ${lastDecs.length ? `<ul class="decisions">${lastDecs.map((d) => `<li class="decision"><span class="decision-ic">${icon('check')}</span><div class="decision-text">${esc(d.text)}</div></li>`).join('')}</ul>` : ''}
@@ -495,8 +507,10 @@ function stageVooruit(m, next) {
   items.sort((a, b) => a.date - b.date);
   const ws = startOfWeek(today);
   const weeks = [0, 1, 2, 3].map((i) => addDays(ws, i * 7));
-  const planned = plannedPerWeek(live, weeks);
-  const capacity = (state.db.settings.weekHours || 32) * 60 * Math.max(1, (m.attendees || []).length);
+  const wl = workload({ from: now, weeks: 4 });
+  const crew = new Set([...wl.load.keys(), ...live.flatMap((p) => [p.owner, ...(p.members || [])]).filter(Boolean)]);
+  const planned = weeks.map((_, i) => sum([...crew], (l) => wl.loadOf(l)[i]));
+  const room = weeks.map((_, i) => sum([...crew], (l) => wl.capacity(l)[i]));
   const ideas = state.db.projects.filter((p) => !p.archived && p.status === 'idee');
   return `${stageHead('vooruit', 'De komende vier weken', `${esc(fmtDateShort(today))} t/m ${esc(fmtDateShort(until))}`)}
     <div class="stage-grid">
@@ -509,16 +523,18 @@ function stageVooruit(m, next) {
             <span class="at-text"><b>${esc(x.text)}</b> · ${projectLabel(x.p)}${x.late ? ' <span class="text-critical">verlopen</span>' : ''}</span>
           </li>`).join('')}</ul>` : '<p class="muted small empty-line">Niets gepland in de komende vier weken.</p>'}
         </section>
+        ${rebalanceCard(m)}
         <section class="grid grid-2col stage-cards">
           <div class="card">
-            ${cardHead('Geplande uren per week', '', `Volgens de fasering, t.o.v. ${fmtHours(capacity)} u capaciteit (${(m.attendees || []).length || 1} × ${state.db.settings.weekHours || 32} u)`)}
-            ${hbars(weeks.map((w, i) => ({ label: `Week ${isoWeek(w)}`, value: planned[i], color: planned[i] > capacity ? '#b5443a' : '#0a8fb3', tip: `${fmtHours(planned[i])} u gepland · capaciteit ${fmtHours(capacity)} u` })), { max: Math.max(capacity, ...planned) })}
+            ${cardHead('Geplande uren per week', '', `Hele team, tegenover de tijd die er voor projecten is${crew.size ? ` (${plural(crew.size, 'persoon', 'personen')})` : ''}`)}
+            ${hbars(weeks.map((w, i) => ({ label: `Week ${isoWeek(w)}`, value: planned[i], color: planned[i] > room[i] ? '#b5443a' : '#0a8fb3', tip: `${fmtHours(planned[i])} u gepland · ${fmtHours(room[i])} u beschikbaar` })), { max: Math.max(...room, ...planned) })}
+            <p class="muted small">Beschikbaar: ${weeks.map((w, i) => `wk ${isoWeek(w)} ${Math.round(room[i] / 60)} u`).join(' · ')}</p>
           </div>
           <div class="card">
             ${cardHead('Ideeën', ideas.length ? `<span class="pill">${ideas.length}</span>` : '', 'Wachten op een besluit: inplannen of parkeren')}
             ${ideas.length ? `<ul class="idea-list">${ideas.map((p) => `<li>
-              <div><b>${projectDot(p.color)}<a href="#/project/${esc(p.id)}">${esc(p.name)}</a></b><div class="muted small">${esc(p.client || '')}${p.budgetHours ? ` · ${esc(String(p.budgetHours))} u begroot` : ''} · ${esc(personName(p.owner))}</div></div>
-              <div class="row gap-s"><button class="btn btn-ghost btn-sm" data-action="meeting:status" data-project="${esc(p.id)}" data-status="gepland">${icon('calendar')}Inplannen</button><button class="btn btn-ghost btn-sm" data-action="meeting:status" data-project="${esc(p.id)}" data-status="onhold">${icon('pause')}Parkeren</button></div>
+              <div><b>${projectDot(p.color)}<a href="#/project/${esc(p.id)}">${esc(p.name)}</a></b><div class="muted small">${esc([p.client, personName(p.owner)].filter(Boolean).join(' · '))}</div><div class="small idea-fit">${esc(ideaLine(p))}</div></div>
+              <div class="row gap-s wrap"><button class="btn btn-primary btn-sm" data-action="plan:make" data-project="${esc(p.id)}">${icon('gantt')}Maak planning</button><button class="btn btn-ghost btn-sm" data-action="meeting:status" data-project="${esc(p.id)}" data-status="gepland">${icon('calendar')}Alleen inplannen</button><button class="btn btn-ghost btn-sm" data-action="meeting:status" data-project="${esc(p.id)}" data-status="onhold">${icon('pause')}Parkeren</button></div>
             </li>`).join('')}</ul>` : '<p class="muted small empty-line">Geen openstaande ideeën. Nieuwe ideeën zet je op het kanbanbord in de kolom Idee.</p>'}
           </div>
         </section>
@@ -583,6 +599,7 @@ function stageAfsluiting(m) {
   return `${stageHead('afsluiting', 'Afronden', `${plural(list.length - notDone.length, 'onderdeel', 'onderdelen')} van ${list.length} besproken · ${plural(decs.length, 'besluit', 'besluiten')} · ${plural(acts.length, 'actiepunt', 'actiepunten')}`)}
     <div class="stage-grid">
       <div class="stage-main">
+        ${undecidedCard(m, (pid) => stepHref(m.id, `p:${pid}`))}
         <section class="card">
           ${cardHead('Besluiten', `<span class="pill">${decs.length}</span>`)}
           ${decs.length ? `<ol class="decision-list">${decs.map((d) => `<li><b>${esc(d.text)}</b><span class="muted small"> · ${esc(refLabel(m, d.ref))}</span></li>`).join('')}</ol>` : '<p class="muted small empty-line">Nog geen besluiten vastgelegd.</p>'}
@@ -697,7 +714,8 @@ function snapLine(m, pid) {
   parts.push(sn.budget ? `${fmtHours(sn.spent)} / ${fmtHours(sn.budget)} u (${Math.round((sn.budgetPct || 0) * 100)}%)` : `${fmtHours(sn.spent)} u`);
   if (sn.sinceMinutes) parts.push(`+${fmtHours(sn.sinceMinutes)} u sinds vorig overleg`);
   if (sn.end) parts.push(`deadline ${fmtDateShort(sn.end)}`);
-  if (sn.forecastEnd && sn.status === 'actief') parts.push(`budget op rond ${fmtDateShort(sn.forecastEnd)}`);
+  if (sn.work != null) parts.push(`${Math.round(sn.work * 100)}% van het werk af`);
+  if (sn.forecastEnd && sn.status === 'actief') parts.push(`${sn.work != null ? 'verwacht klaar' : 'budget op'} rond ${fmtDateShort(sn.forecastEnd)}`);
   return parts.join(' · ');
 }
 

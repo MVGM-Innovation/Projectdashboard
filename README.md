@@ -19,6 +19,7 @@ Iedereen logt in met zijn **eigen GitHub-account** via *Inloggen met GitHub* (aa
 | **Notities** | Gedeelde notities per project: besluiten, afspraken, contactpersonen, actielijsten. Met eenvoudige opmaak (`# kop`, `- lijst`, `- [ ] taak` om af te vinken, `**vet**`, links, `@gebruikersnaam`). Vastpinnen, zoeken en afdrukken; vastgepinde notities komen ook in het projectrapport. Bewerken twee mensen tegelijk dezelfde notitie, dan waarschuwt de app en kun je samenvoegen. |
 | **Chat** | Een chat per project. Berichten verschijnen binnen ±5 seconden bij collega's die de chat open hebben, `@gebruikersnaam` markeert een bericht voor die persoon. Ongelezen-tellers op het project en in het menu, en een melding als er een nieuw bericht binnenkomt terwijl je ergens anders in de app bent. Eigen berichten bewerken/verwijderen; gesprek exporteren als tekstbestand. |
 | **Planning** | Tijdlijn (Gantt) van alle projecten en fasen, **drukte per persoon** voor de komende acht weken, werklast *gepland vs. gerealiseerd* per week en een vooruitblik op de komende 12 weken. |
+| **Budget** | Een paar vragen beantwoorden en de app rekent uit hoeveel uren (en euro's) verstandig zijn, met de kans dat het genoeg is. Zie *Budget inschatten* hieronder. |
 | **Activiteit** | Wie heeft wanneer wat gelogd, te filteren per persoon/project. Plus de echte **Git-historie**: elke wijziging is een commit op naam van het GitHub-account dat hem deed. |
 | **Rapportages** | Per project, medewerker × project, weekstaat, soort werk, projectstatus en alle registraties. Exporteren als CSV (opent direct goed in Nederlandse Excel), kopiëren naar het klembord, of afdrukken/opslaan als PDF. |
 
@@ -39,7 +40,7 @@ Zelf alles invullen kan nog steeds, met *Liever zelf invullen*.
 
 **3. Bijhouden.** Vink stappen af zodra ze klaar zijn. Eén keer per week doe je de **Weekcheck** (dashboard): per project klik je aan wat af is en hoe het loopt. Dat kost ongeveer een minuut per project. Loopt iets vast, dan staat het meteen op de agenda van het overleg.
 
-**4. Bijsturen.** Bij een advies staat altijd een knop. *Bekijk oplossingen* laat zien wat je kunt doen: meer tijd nemen, de einddatum houden (met de uren die dan nodig zijn) of zelf een datum kiezen. De app verschuift daarna alle open fasen, stappen en mijlpalen. Bedenk je je, klik dan direct daarna op *Ongedaan maken* in de melding. Met *Niet nu* verberg je een advies een week, alleen voor jezelf.
+**4. Bijsturen.** Bij een advies staat altijd een knop. *Bekijk oplossingen* laat doorgerekende keuzes zien: meer uren per week, iemand erbij, minder doen, later klaar of meer budget. Bij elke keuze staat wanneer het klaar is, hoeveel uur per week het vraagt en hoe groot de kans is dat het lukt. De app markeert één voorstel en legt uit waarom. De app verschuift daarna alle open fasen, stappen en mijlpalen. Bedenk je je, klik dan direct daarna op *Ongedaan maken* in de melding. Met *Niet nu* verberg je een advies een week, alleen voor jezelf.
 
 ### Zo rekent de app
 
@@ -51,9 +52,27 @@ Zelf alles invullen kan nog steeds, met *Liever zelf invullen*.
 | **Zonder stappenplan** | Dan kan de app alleen naar uren kijken: vandaag + resterend budget ÷ tempo. |
 | **Nieuwe planning** | Uren ÷ uren per week van het team, plus één dag per fase voor akkoord, plus speling. Weekenden en feestdagen tellen niet mee. |
 | **Vrije uren per persoon** | Uren per week × deel voor projecten (standaard 80%), min het werk dat al gepland staat. |
-| **Leren van eerdere projecten** | Vanaf drie afgeronde projecten met een budget past de app de urenschatting aan op wat jullie projecten echt kostten. |
+| **Leren van eerdere projecten** | Van elke afgeronde fase vergelijkt de app de geschreven uren met het budget, per soort fase. Dat telt eerst licht mee: vier fasen voor de helft, twaalf voor driekwart. Fasen waar bijna geen uren op staan tellen niet mee. |
+| **Kans dat het lukt** | Het resterende werk is een kansverdeling, geen vast getal. Het tempo per week schommelt ook. Samen geeft dat de kans op een datum of budget. Voorstellen mikken op 80%. |
+| **Iemand erbij** | De collega met de meeste vrije uren, voor hooguit de helft van die tijd (maximaal 16 uur per week). 20% gaat af voor inwerken. |
 
 De uren per week, het deel voor projecten en de speling (standaard 15%) pas je aan onder *Instellingen*. De uren voor klein, gemiddeld en groot en alle voorbeeldstappen staan in `assets/js/templates.js`. Het zijn startwaarden, geen normen: pas ze aan jullie eigen ervaring aan.
+
+## Budget inschatten
+
+Onder **Budget** in het menu, of via *Reken het preciezer uit* bij een nieuw project.
+
+1. Kies het soort project en hoe groot het is, en beantwoord vijf korte vragen: hoeveel partijen, hoeveel systemen, hoeveel gebruikers, hoe ervaren is het team, en hoe duidelijk is de vraag.
+2. De app rekent de uren per fase uit. Weet je het beter, pas dan een fase aan of zet hem op *Zeker* of *Onzeker*.
+3. Rechts staat het advies met drie niveaus: *Krap* (50% kans dat het genoeg is), *Veilig* (80%) en *Extra veilig* (90%). Onder *Zo komt de app hieraan* zie je elke stap van de berekening.
+4. Staat het budget al vast? Vul het in en je ziet hoe groot de kans is dat het genoeg is.
+5. Met een uurtarief en andere kosten (licenties, inhuur) krijg je ook een bedrag in euro's, excl. btw.
+
+Daarna maak je er direct een project van, zet je het als budget bij een bestaand project, of kopieer je een kant-en-klaar voorstel voor de opdrachtgever. Bij een lopend project liggen de gemaakte uren vast en schat de app alleen wat er nog moet gebeuren.
+
+**De rekenmethode.** Per fase een laagste, waarschijnlijke en hoogste waarde (driepuntsschatting, 15% eronder tot 60% erboven, breder als het werk nieuw of vaag is). Tegenvallers komen vaak samen, daarom rekent de app met samenhang tussen fasen (50%). De som is een scheve kansverdeling: uitloop komt vaker voor dan meeval. De factoren bij de vragen staan in `assets/js/estimate.js`. Het zijn vuistregels, pas ze aan als jullie ervaring anders is.
+
+### Wat betekent de status?
 
 **Status**: *Op schema*, *Loopt uit* (verwacht klaar meer dan een week na de deadline), *Budget raakt op* (verwacht totaal meer dan 10% boven het budget; zonder stappenplan: verbruik loopt >15 %-punt voor op de verstreken tijd), *Over budget*, *Deadline verstreken*, *Geen voortgang* (2 weken geen uren en geen stap afgevinkt).
 
@@ -72,11 +91,11 @@ Onder **Overleg** in het menu. Het idee: tijdens het overleg hoef je niet meer t
 | Onderdeel | Wat je ziet |
 |---|---|
 | Actiepunten vorige keer | Wat er is afgesproken en of het gedaan is. Afvinken kan direct. |
-| Sinds vorig overleg | Geschreven uren per project en per persoon, afgeronde taken, behaalde mijlpalen en wat er veranderd is. |
-| Projectenronde | Per project één scherm: status en gezondheid, *wat er sinds vorige keer veranderd is* (bijv. "Op schema → Loopt uit"), uren, prognose, burn-up, fasen, open taken, aangedragen punten, en wat er vorige keer is besproken en besloten. De status wijzig je met één klik. |
-| Vooruitblik | Deadlines, mijlpalen en nieuwe fasen van de komende vier weken, geplande uren per week tegenover de capaciteit, en ideeën die op een besluit wachten (inplannen of parkeren). |
+| Sinds vorig overleg | *Waar moeten we het over hebben?*: de app verdeelt de tijd van de projectenronde naar urgentie. Verder geschreven uren per project en per persoon, afgeronde taken, behaalde mijlpalen en wat er veranderd is. |
+| Projectenronde | *Wat kunnen we doen?*: doorgerekende keuzes met einddatum, uren per week en kans dat het lukt. Kies er één, en de planning past zich aan, het besluit staat in de notulen en er komt een actiepunt om de opdrachtgever te informeren. *Vóór het volgende overleg*: wat moet er af, en past dat bij wie het doet? Verder per project: status en gezondheid, *wat er sinds vorige keer veranderd is* (bijv. "Op schema → Loopt uit"), uren, prognose, burn-up, fasen, open taken, aangedragen punten, en wat er vorige keer is besproken en besloten. De status wijzig je met één klik. |
+| Vooruitblik | *Past het werk?*: heeft iemand te veel, dan stelt de app voor welke stap naar een collega of naar later kan. Verder deadlines, mijlpalen en nieuwe fasen van de komende vier weken, geplande uren per week tegenover de beschikbare tijd, per idee hoeveel werk het is en wanneer het past, en ideeën die op een besluit wachten (inplannen of parkeren). |
 | Agendapunten & rondvraag | Elk aangedragen punt op een eigen scherm. Tijdens het overleg kun je nog punten toevoegen. |
-| Afronden | Alle besluiten en actiepunten op een rij, wat nog niet besproken is, en de knop om af te ronden. |
+| Afronden | Projecten waar iets speelt maar niets is afgesproken. Alle besluiten en actiepunten op een rij, wat nog niet besproken is, en de knop om af te ronden. |
 
 Bij elk onderdeel staat rechts een vak voor **aantekeningen** (wordt automatisch opgeslagen), **besluiten** en **actiepunten** (in één regel: `Offerte opvragen @collega vrijdag`). Actiepunten worden gewone taken voor die collega. Typt iemand anders tegelijk in dezelfde aantekeningen, dan blijven beide aanvullingen bewaard. Wie de planner open heeft, ziet de aantekeningen binnen een paar seconden verschijnen.
 
@@ -188,7 +207,7 @@ De app waarschuwt als de data in een openbare repository staat.
 
 ```
 branch planner-data
-├── data/projects.json            projecten, fasen, mijlpalen, budgetten, weekchecks, volgorde op het bord
+├── data/projects.json            projecten, fasen, mijlpalen, budgetten, budgetschattingen, weekchecks, volgorde op het bord
 ├── data/settings.json            teamnaam, soorten werk, uren per week
 ├── data/team.json                teamleden en weergavenamen
 ├── data/live.json                lopende timers (wie werkt nu waaraan)
@@ -265,12 +284,14 @@ assets/js/ops.js        alle wijzigingen (één commit per actie)
 assets/js/stats.js      voortgang, prognoses en aggregaties
 assets/js/templates.js  voorbeeldaanpak per soort project (fasen, stappen, uren)
 assets/js/plan.js       rekenwerk: planning maken, herplannen, drukte per persoon
+assets/js/estimate.js   budgetmodule: kansrekening, vragen en factoren
+assets/js/scenarios.js  keuzes doorrekenen, werk verdelen, tijdverdeling in het overleg
 assets/js/calendar.js   werkdagen en Nederlandse feestdagen
 assets/js/advice.js     de regels achter het advies
 assets/js/timer.js      timer en urenformulieren
 assets/js/charts.js     grafieken
 assets/js/export.js     CSV, kopiëren, afdrukken/PDF, back-up
-assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord, meeting.js voor het overleg, wizard.js voor een nieuw project, steps.js voor het stappenplan, advice.js voor adviezen en herplannen, weekcheck.js, weekgrid.js)
+assets/js/views/*.js    de schermen (o.a. tasks.js voor taken, collab.js voor notities en chat, board.js voor het kanbanbord, meeting.js voor het overleg, wizard.js voor een nieuw project, steps.js voor het stappenplan, advice.js voor adviezen, solutions.js voor de doorgerekende keuzes, budget.js voor de budgetmodule, weekcheck.js, weekgrid.js)
 assets/js/auth-oauth.js "Inloggen met GitHub" (state + PKCE, token verversen)
 tools/oauth-worker.js   uitwisselpunt voor Inloggen met GitHub (Cloudflare Worker)
 ```

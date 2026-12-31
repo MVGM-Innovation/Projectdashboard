@@ -11,6 +11,8 @@ import { icon, avatar } from '../ui.js';
 import { cardHead } from './components.js';
 import { taskRow, quickAdd, dueInfo } from './tasks.js';
 import { projectAdviceCard } from './advice.js';
+import { chanceLine } from './solutions.js';
+import { dateChance, budgetChance } from '../estimate.js';
 import { richText } from './collab.js';
 
 const pct = (x) => Math.round((x || 0) * 100);
@@ -41,7 +43,7 @@ export function statusCard(p, s = projectStats(p)) {
   return `<section class="card status-card tone-${line.tone}">
     <div class="sc-main">
       <span class="sc-ic">${icon({ good: 'check', warning: 'alert', critical: 'alert', done: 'check' }[line.tone] || 'info')}</span>
-      <div><h2>${esc(line.title)}</h2><p>${esc(line.text)}</p></div>
+      <div><h2>${esc(line.title)}</h2><p>${esc(line.text)}</p>${p.status === 'actief' && s.fc && !s.fc.early && s.daysLeft >= 0 ? chanceLine({ s, onTime: dateChance(p, s.end, s.fc.pace, s), inBudget: budgetChance(p, null, s) }) : ''}</div>
     </div>
     ${showMeters ? `<div class="sc-meters">
       ${p.status === 'afgerond' ? meter('Werk af', 1, 'project is afgerond', { tone: 'work' }) : meter('Werk af', work ? s.work.pct : null, work ? `${plural(projectTasks(p.id).filter((t) => t.phaseId && t.done).length, 'stap', 'stappen')} afgevinkt` : hasSteps(p) ? 'een fase heeft nog geen stappen' : 'nog geen stappenplan', { tone: 'work' })}

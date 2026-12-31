@@ -9,7 +9,7 @@ import {
   TEMPLATES, templateByKey, guessTemplate, phaseGuide, phaseKind,
 } from '../templates.js';
 import {
-  calcSchedule, spreadSteps, assignSteps, distribute, freeHours, capacityOf, planSettings, templateFromProject, trackRecord, newPhaseId,
+  calcSchedule, spreadSteps, assignSteps, distribute, freeHours, capacityOf, planSettings, templateFromProject, experience, newPhaseId,
 } from '../plan.js';
 import { nextWorkday, workdaysBetween } from '../calendar.js';
 import { projectStats } from '../stats.js';
@@ -21,6 +21,8 @@ import {
 } from '../ui.js';
 import { guardWrite } from './diagnose.js';
 import { saveWithUndo } from './advice.js';
+import { openEstimator } from './budget.js';
+import { chanceText } from '../estimate.js';
 
 const SIZES = [['klein', 'Klein'], ['middel', 'Gemiddeld'], ['groot', 'Groot']];
 const nice = (n) => fmtNum(Math.round(n));
@@ -29,7 +31,7 @@ const weeksText = (days) => (days < 10 ? plural(days, 'werkdag', 'werkdagen') : 
 /* =========================================================
    Staat
    ========================================================= */
-function initial(project, { status = null } = {}) {
+function initial(project, { status = null, estimate = null } = {}) {
   const phases = project?.phases || [];
   const datedPhases = phases.length > 0 && phases.every((ph) => ph.start && ph.end);
   const today = startOfDay(new Date());
@@ -46,7 +48,8 @@ function initial(project, { status = null } = {}) {
     deadlineOn: !!project?.endDate && parseDateKey(project.endDate) > today, deadline: project?.endDate || '',
     weekly: null, weeklyTouched: false,
     owner: project?.owner || me(), members: [...new Set([...(project?.members || []), project?.owner || me()])],
-    phases: [], built: '',
+    phases: [], built: '', est: null,
+    ...(estimate ? { name: estimate.name, tpl: estimate.template, tplChosen: true, size: estimate.info.size, hours: estimate.hours, hoursTouched: true, est: estimate, step: estimate.name ? 2 : 1 } : {}),
   };
 }
 
@@ -59,8 +62,9 @@ function suggestHours(w) {
   const src = source(w);
   if (src.fromProject) return src.totalHours;
   const base = src.hours[w.size];
-  const tr = trackRecord();
-  return Math.round((base * (tr ? tr.factor : 1)) / 5) * 5;
+  const all = sum(src.phases, (ph) => ph.share);
+  const ex = experience();
+  return Math.round((base * sum(src.phases, (ph) => (ph.share / all) * ex.factor(ph.kind))) / 5) * 5;
 }
 
 function teamFree(w) {
@@ -77,7 +81,8 @@ function suggestWeekly(w) {
 
 /** Zet het voorbeeld om in fasen met stappen (alleen opnieuw als het soort project verandert). */
 function buildPhases(w) {
-  const key = `${w.mode}|${w.tpl}`;
+  if (w.est && w.est.template !== w.tpl) w.est = null; // ander soort project: de schatting past niet meer
+  const key = `${w.mode}|${w.tpl}|${w.est?.info.at || ''}`;
   if (w.built === key) return;
   w.built = key;
   if (w.mode === 'stappen') {
@@ -112,8 +117,8 @@ function buildPhases(w) {
   const src = source(w);
   const base = own ? own.map((ph, i) => { const kind = ph.kind || phaseKind(ph.name, i, own.length); const g = phaseGuide(src, kind); return { ...g, id: ph.id, kind, name: ph.name, share: +ph.budgetHours || g.share || 15 }; }) : src.phases;
   const used = new Set();
-  w.phases = base.map((ph) => ({
-    id: ph.id || newPhaseId(), name: ph.name, kind: ph.kind, share: ph.share, milestone: ph.milestone || '', done: false,
+  w.phases = base.map((ph, i) => ({
+    id: ph.id || newPhaseId(), name: ph.name, kind: ph.kind, share: (!own && w.est?.shares[i]) || ph.share, milestone: ph.milestone || '', done: false,
     steps: (ph.steps || []).filter(([t]) => { const k = t.toLowerCase(); if (used.has(k)) return false; used.add(k); return true; })
       .map(([title, weight, role]) => ({ id: uid('s'), title, weight, role: role || null, on: true, assignee: null })),
   }));
@@ -127,7 +132,7 @@ function compute(w) {
   let plan = null;
   if (w.mode !== 'stappen') {
     const weights = w.phases.map((ph) => ph.share);
-    plan = calcSchedule({ hours: w.hours, weekly: w.weekly, start: parseDateKey(w.start), deadline: w.deadlineOn && w.deadline ? parseDateKey(w.deadline) : null, weights });
+    plan = calcSchedule({ hours: w.hours, weekly: w.weekly, start: parseDateKey(w.start), deadline: w.deadlineOn && w.deadline ? parseDateKey(w.deadline) : null, weights, net: w.est && w.est.hours === w.hours ? w.est.net : null });
     const hrs = distribute(plan.net, weights);
     w.phases.forEach((ph, i) => { ph.hours = hrs[i]; ph.start = dateKey(plan.phases[i].start); ph.end = dateKey(plan.phases[i].end); });
   }
@@ -180,7 +185,8 @@ function step2(w) {
     <div class="field"><span>Hoeveel werk is het?</span>
       <div class="row gap-s wrap">${src.fromProject ? '' : `<div class="seg">${SIZES.map(([k, l]) => `<button type="button" class="${!w.hoursTouched && w.size === k ? 'active' : ''}" data-size="${k}">${l}</button>`).join('')}</div>`}
       <span class="row gap-s"><input type="number" class="w-num" data-f="hours" min="4" step="5" value="${esc(w.hours)}" aria-label="Uren in totaal"><span class="muted">uur in totaal</span></span></div>
-      <small class="hint">${src.fromProject ? `Zoveel uur ${src.useActual ? 'kostte' : 'is begroot voor'} ${esc(src.name)}.` : 'Weet je het niet? Kies een grootte. Dat is een eerste schatting, je kunt het later aanpassen.'}</small>
+      <small class="hint">${src.fromProject ? `Zoveel uur ${src.useActual ? 'kostte' : 'is begroot voor'} ${esc(src.name)}.` : w.est && w.est.hours === w.hours ? `Uit de budgetmodule. Kans dat dit genoeg is: ${chanceText(w.est.info.level)}.` : 'Weet je het niet? Kies een grootte, of laat het uitrekenen met een paar vragen.'}</small>
+      ${src.fromProject ? '' : `<div><button type="button" class="btn btn-ghost btn-sm" data-estimate>${icon('calculator')}Reken het preciezer uit</button></div>`}
     </div>
     <div class="grid-2">
       <label class="field"><span>Wanneer start je?</span><input type="date" data-f="start" value="${esc(w.start)}"></label>
@@ -202,7 +208,8 @@ function step2(w) {
 function calcPanel(w, { plan }) {
   const { total } = teamFree(w);
   const n = Math.max(1, w.members.length);
-  const tr = trackRecord();
+  const ex = experience();
+  const learned = !source(w).fromProject && !w.hoursTouched && Math.abs(suggestHours(w) / source(w).hours[w.size] - 1) >= 0.03 ? suggestHours(w) / source(w).hours[w.size] : null;
   const o = plan.options;
   const late = w.deadlineOn && parseDateKey(w.deadline) <= parseDateKey(w.start);
   const fixes = [
@@ -227,7 +234,7 @@ function calcPanel(w, { plan }) {
       <div class="${tight ? 'text-warning' : ''}"><dt>Vrij in het team</dt><dd>± ${nice(total)} u per week</dd></div>
     </dl>
     ${tight ? `<p class="hint text-warning">Je rekent met ${nice(w.weekly)} u per week. Dat is meer dan er vrij is naast de andere projecten.</p>` : ''}
-    <p class="hint">Weekenden en feestdagen zijn overgeslagen. ${plan.spareDays && plan.verdict === 'goed' ? `Er zit ${Math.round(planSettings().reserve * 100)}% speling in voor tegenvallers.` : 'Er zijn te weinig dagen over voor tegenvallers.'}${tr && !source(w).fromProject ? ` Jullie laatste ${tr.n} projecten kostten ${tr.factor >= 1 ? `${Math.round((tr.factor - 1) * 100)}% meer` : `${Math.round((1 - tr.factor) * 100)}% minder`} uren dan begroot. Dat is meegerekend in de schatting.` : ''}</p>`;
+    <p class="hint">Weekenden en feestdagen zijn overgeslagen. ${plan.spareDays && plan.verdict === 'goed' ? `Er zit ${w.est && w.est.hours === w.hours ? '' : `${Math.round(planSettings().reserve * 100)}% `}speling in voor tegenvallers.` : 'Er zijn te weinig dagen over voor tegenvallers.'}${learned ? ` Jullie afgeronde fasen kostten ${learned > 1 ? 'meer' : 'minder'} uren dan begroot. Daarom is de schatting ${Math.round(Math.abs(learned - 1) * 100)}% ${learned > 1 ? 'hoger' : 'lager'}.` : ''}</p>`;
 }
 
 /* =========================================================
@@ -282,9 +289,9 @@ function refreshStep3(el, w, r) {
 /* =========================================================
    Venster
    ========================================================= */
-export function openWizard(project = null, { status = null } = {}) {
+export function openWizard(project = null, { status = null, estimate = null } = {}) {
   if (!guardWrite()) return;
-  const w = initial(project, { status });
+  const w = initial(project, { status, estimate });
   if (w.mode === 'stappen') { w.step = 3; if (!w.tpl || String(w.tpl).startsWith('project:')) w.tpl = (guessTemplate(w.name, w.description) || templateByKey('algemeen')).key; }
   const title = { nieuw: 'Nieuw project', plan: `Planning voor ${w.name}`, stappen: `Stappenplan voor ${w.name}` }[w.mode];
   const labels = ['Wat ga je doen?', 'Hoe groot en wanneer?', 'Klopt het plan?'];
@@ -340,7 +347,7 @@ export function openWizard(project = null, { status = null } = {}) {
         if ('next' in d) next(t);
         else if ('back' in d) { w.step -= 1; draw(); } else if ('cancel' in d) api.close(null);
         else if ('manual' in d) { api.close(null); import('./projects.js').then((m) => m.openProjectModal(null, { status: w.status || 'actief', name: w.name })); } else if (d.tpl) { w.tpl = d.tpl; w.tplChosen = true; if (!w.project) w.hoursTouched = false; body.querySelector('[data-types]').innerHTML = typeCards(w); } else if (d.size) {
-          w.size = d.size; w.hoursTouched = false; w.hours = null;
+          w.size = d.size; w.hoursTouched = false; w.hours = null; w.est = null;
           body.querySelectorAll('[data-size]').forEach((b) => b.classList.toggle('active', b === t));
           recalc();
         } else if (d.dl) {
@@ -352,6 +359,8 @@ export function openWizard(project = null, { status = null } = {}) {
           if (d.fix === 'weekly') { w.weekly = +d.v; w.weeklyTouched = true; }
           if (d.fix === 'hours') { w.hours = +d.v; w.hoursTouched = true; }
           draw();
+        } else if ('estimate' in d) {
+          openEstimator({ template: templateByKey(w.tpl)?.key || 'algemeen', name: w.name, size: w.size, onUse: (r) => { Object.assign(w, { est: r, tpl: r.template, tplChosen: true, size: r.info.size, hours: r.hours, hoursTouched: true }); draw(); } });
         } else if ('addLogin' in d) addLogin();
         else if ('phDel' in d) { w.phases.splice(+t.closest('[data-ph]').dataset.ph, 1); draw(); } else if ('stAdd' in d) {
           const i = +t.closest('[data-ph]').dataset.ph;
@@ -421,7 +430,7 @@ export function openWizard(project = null, { status = null } = {}) {
 /* ---------- Opslaan ---------- */
 async function finish(w, { plan, steps }, api) {
   const now = new Date().toISOString();
-  const stepData = steps.map((x) => ({ title: x.title.trim(), phaseId: x.phaseId, estimate: x.estimate, due: x.due, assignee: x.who }));
+  const stepData = steps.map((x) => ({ title: x.title.trim(), phaseId: x.phaseId, estimate: x.estimate, due: x.due, assignee: x.who, lead: x.role === 'leider' }));
   const members = [...new Set([...w.members, w.owner].filter(Boolean))];
   const planInfo = { template: w.tpl, createdAt: now, by: me() };
   try {
@@ -439,7 +448,7 @@ async function finish(w, { plan, steps }, api) {
     const phases = w.phases.map((ph) => ({ id: ph.id, name: ph.name.trim() || 'Fase', kind: ph.kind, start: ph.start, end: ph.end, budgetHours: ph.hours }));
     const milestones = w.phases.filter((ph) => ph.milestone).map((ph) => ({ id: uid('m_'), name: ph.milestone, date: ph.end, done: false, doneAt: null, phaseId: ph.id }));
     const soon = daysBetween(new Date(), parseDateKey(w.start)) <= 7;
-    const common = { startDate: dateKey(plan.start), endDate: dateKey(plan.end), budgetHours: Math.round(w.hours), phases, milestones, owner: w.owner, members, plan: planInfo };
+    const common = { startDate: dateKey(plan.start), endDate: dateKey(plan.end), budgetHours: Math.round(w.hours), phases, milestones, owner: w.owner, members, plan: planInfo, ...(w.est && w.est.hours === Math.round(w.hours) ? { estimate: w.est.info } : {}) };
     if (w.mode === 'plan') {
       const old = w.project;
       const keepMs = (old.milestones || []).filter((m) => m.done);

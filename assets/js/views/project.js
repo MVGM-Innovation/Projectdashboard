@@ -22,6 +22,7 @@ import {
 } from './collab.js';
 import { projectTasksTab } from './tasks.js';
 import { stepsTab } from './steps.js';
+import { estimateCard } from './budget.js';
 import { projectTasks } from '../store.js';
 import { setPollFast, projectNotes } from '../store.js';
 
@@ -178,7 +179,7 @@ export default {
         </div>
       </section>
       <nav class="tabs">${tabs.map(([k, l]) => `<button class="${view.tab === k ? 'active' : ''}" data-action="project:tab" data-tab="${k}">${l}</button>`).join('')}</nav>
-      ${view.tab === 'plan' ? stepsTab(p) : view.tab === 'overzicht' ? kpis(p, s) + overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'taken' ? projectTasksTab(p) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
+      ${view.tab === 'plan' ? stepsTab(p) : view.tab === 'overzicht' ? kpis(p, s) + (p.archived || p.status === 'afgerond' && !p.estimate ? '' : estimateCard(p)) + overview(p, s) : view.tab === 'uren' ? hoursTab(p, s) : view.tab === 'taken' ? projectTasksTab(p) : view.tab === 'notities' ? notesTab(p) : view.tab === 'chat' ? chatTab(p) : `<section class="card">${cardHead('Activiteit op dit project')}${activityList(events.slice(0, 200))}</section>`}`;
   },
   mount(root, id) {
     setPollFast(view.tab === 'chat' && !!projectById(id));

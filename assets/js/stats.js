@@ -86,7 +86,7 @@ function workForecast(p, work, { spent, burnPerWeek, sinceStart, windowDays, tod
   let forecastEnd = null;
   if (workLeft <= 0) forecastEnd = today;
   else if (pace > 0 && !early) forecastEnd = addDays(today, Math.min(1500, Math.ceil((workLeft / pace) * 7)));
-  return { useHours, factor, workLeft, pace, early, forecastEnd, expectedTotal: useHours ? spent + workLeft : null };
+  return { useHours, factor, raw, workLeft, pace, early, forecastEnd, expectedTotal: useHours ? spent + workLeft : null };
 }
 
 export function projectStats(p, now = new Date()) {

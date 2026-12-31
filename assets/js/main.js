@@ -28,6 +28,8 @@ import { adviceActions } from './views/advice.js';
 import { wizardActions } from './views/wizard.js';
 import { weekcheckActions } from './views/weekcheck.js';
 import { stepActions } from './views/steps.js';
+import { solutionActions } from './views/solutions.js';
+import budget from './views/budget.js';
 
 // Niet in een frame laten openen (bescherming tegen clickjacking)
 if (window.top !== window.self) {
@@ -47,6 +49,8 @@ const ROUTES = [
   { re: /^\/overleg\/([^/]+)$/, view: meeting, nav: 'overleg' },
   { re: /^\/overleg\/([^/]+)\/(.+)$/, view: meeting, nav: 'overleg' },
   { re: /^\/planning$/, view: planning, nav: 'planning' },
+  { re: /^\/budget$/, view: budget, nav: 'budget' },
+  { re: /^\/budget\/([^/]+)$/, view: budget, nav: 'budget' },
   { re: /^\/activiteit$/, view: activity, nav: 'activiteit' },
   { re: /^\/rapportages$/, view: reports, nav: 'rapportages' },
   { re: /^\/instellingen$/, view: settings, nav: 'instellingen' },
@@ -59,6 +63,7 @@ const NAV = [
   { key: 'projecten', href: '#/projecten', label: 'Projecten', icon: 'folder' },
   { key: 'overleg', href: '#/overleg', label: 'Overleg', icon: 'meeting' },
   { key: 'planning', href: '#/planning', label: 'Planning', icon: 'gantt' },
+  { key: 'budget', href: '#/budget', label: 'Budget', icon: 'calculator' },
   { key: 'activiteit', href: '#/activiteit', label: 'Activiteit', icon: 'activity' },
   { key: 'rapportages', href: '#/rapportages', label: 'Rapportages', icon: 'report' },
   { key: 'instellingen', href: '#/instellingen', label: 'Instellingen', icon: 'settings' },
@@ -72,6 +77,7 @@ const actions = {
   ...wizardActions,
   ...weekcheckActions,
   ...stepActions,
+  ...solutionActions,
   'timer:start': (el) => startTimerFlow({ projectId: el.dataset.project, phaseId: el.dataset.phase || undefined }),
   'timer:stop': () => stopTimerFlow(),
   'entry:new': (el) => openEntryModal(null, { projectId: el.dataset.project || '', date: el.dataset.date || '' }),

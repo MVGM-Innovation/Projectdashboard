@@ -74,6 +74,7 @@ export default {
             <label class="field"><span>Deel van de week voor projecten (%)</span><input type="number" name="projectShare" min="10" max="100" step="5" value="${esc(s.projectShare ?? 80)}"><small class="hint">De rest gaat naar mail, overleg en verlof.</small></label>
             <label class="field"><span>Speling in een nieuwe planning (%)</span><input type="number" name="reserve" min="0" max="50" step="5" value="${esc(s.reserve ?? 15)}"><small class="hint">Extra uren en dagen voor tegenvallers.</small></label>
           </div>
+          <label class="field"><span>Uurtarief in euro’s (niet verplicht)</span><input type="number" name="hourlyRate" min="0" step="5" value="${esc(s.hourlyRate || '')}" placeholder="bijv. 95"><small class="hint">Startwaarde in de budgetmodule. Excl. btw.</small></label>
           <label class="field"><span>Soorten werk (één per regel)</span><textarea name="workTypes" rows="8">${esc((s.workTypes || []).join('\n'))}</textarea><small class="hint">Keuzelijst bij het registreren; handig voor rapportages per soort werk.</small></label>
           <div class="row"><button class="btn btn-primary" type="submit">${icon('check')}Opslaan</button></div>
         </form>
@@ -146,7 +147,7 @@ export default {
       const workTypes = form.elements.workTypes.value.split('\n').map((x) => x.trim()).filter(Boolean);
       await busy(btn, async () => {
         try {
-          await save(ops.saveSettings({ teamName: form.elements.teamName.value.trim(), weekHours: form.elements.weekHours.value === '' ? null : +form.elements.weekHours.value, projectShare: form.elements.projectShare.value === '' ? 80 : Math.min(100, Math.max(10, +form.elements.projectShare.value)), reserve: form.elements.reserve.value === '' ? 15 : Math.min(50, Math.max(0, +form.elements.reserve.value)), workTypes: [...new Set(workTypes)] }));
+          await save(ops.saveSettings({ teamName: form.elements.teamName.value.trim(), weekHours: form.elements.weekHours.value === '' ? null : +form.elements.weekHours.value, projectShare: form.elements.projectShare.value === '' ? 80 : Math.min(100, Math.max(10, +form.elements.projectShare.value)), hourlyRate: +form.elements.hourlyRate.value || null, reserve: form.elements.reserve.value === '' ? 15 : Math.min(50, Math.max(0, +form.elements.reserve.value)), workTypes: [...new Set(workTypes)] }));
           toast('Instellingen opgeslagen', 'success');
         } catch (e) { toast(e.message, 'error'); }
       });

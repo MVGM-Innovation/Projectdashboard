@@ -821,6 +821,16 @@
    "taskId": "t_mybfefckldseb4",
    "title": "Plan schrijven voor toevoeging in Operations dashboard",
    "assignee": "qpmvgm"
+  },
+  {
+   "id": "ev_mybfgm9579mose",
+   "ts": "2026-12-31T10:35:07.047Z",
+   "user": "qpmvgm",
+   "type": "task.create",
+   "projectId": "p_mxojmmdyckh13v",
+   "taskId": "t_mybfglx176q6b2",
+   "title": "Inzichtelijk maken waar we staan",
+   "assignee": "qpmvgm"
   }
  ]
 }

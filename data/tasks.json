@@ -31,6 +31,21 @@
    "createdBy": "qpmvgm",
    "createdAt": "2026-12-31T10:33:26.543Z",
    "updatedAt": "2026-12-31T10:33:26.543Z"
+  },
+  {
+   "id": "t_mybfglx176q6b2",
+   "title": "Inzichtelijk maken waar we staan",
+   "notes": "",
+   "projectId": "p_mxojmmdyckh13v",
+   "assignee": "qpmvgm",
+   "due": null,
+   "priority": "normaal",
+   "done": false,
+   "doneAt": null,
+   "doneBy": null,
+   "createdBy": "qpmvgm",
+   "createdAt": "2026-12-31T10:35:07.047Z",
+   "updatedAt": "2026-12-31T10:35:07.047Z"
   }
  ]
 }

@@ -861,6 +861,16 @@
    "taskId": "t_mybfl9g91q9fd6",
    "title": "Functioneel ontwerp (Verdel)",
    "assignee": "qpmvgm"
+  },
+  {
+   "id": "ev_mybfmmsx5zi5vw",
+   "ts": "2026-12-31T10:39:47.696Z",
+   "user": "qpmvgm",
+   "type": "project.status",
+   "projectId": "p_mxokced5td94vi",
+   "name": "Operations Dashboard",
+   "from": "actief",
+   "to": "onhold"
   }
  ]
 }

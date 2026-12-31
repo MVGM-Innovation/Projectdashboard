@@ -213,7 +213,8 @@
    "createdAt": "2026-12-15T10:32:00.044Z",
    "createdBy": "qpmvgm",
    "updatedAt": "2026-12-15T11:00:54.361Z",
-   "updatedBy": "qpmvgm"
+   "updatedBy": "qpmvgm",
+   "boardOrder": 10
   },
   {
    "id": "p_mxokced5td94vi",
@@ -221,7 +222,7 @@
    "code": "VVE-OperationsDashboard",
    "client": "MVGM VvE",
    "description": "",
-   "status": "actief",
+   "status": "onhold",
    "color": "#d0587e",
    "owner": "qpmvgm",
    "members": [
@@ -236,8 +237,9 @@
    "archived": false,
    "createdAt": "2026-12-15T10:33:06.678Z",
    "createdBy": "qpmvgm",
-   "updatedAt": "2026-12-15T11:00:05.461Z",
-   "updatedBy": "qpmvgm"
+   "updatedAt": "2026-12-31T10:39:47.696Z",
+   "updatedBy": "qpmvgm",
+   "boardOrder": 20
   },
   {
    "id": "p_mxol4c0v117bmz",
